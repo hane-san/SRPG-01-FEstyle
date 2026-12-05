@@ -1,6 +1,7 @@
+import {paintBoardMotion} from './board-polish.js?v=default2d117';
 import {paintFantasyTerrain,paintFantasyCamp,FANTASY_COLORS,paintThemedUnit} from './fantasy-theme.js?v=trial90-art97';
 import {polygonFrame} from './polygon-renderer.js?v=polygon109-figure111-half113';
-import {paintHpJewels,combatHpLayout} from './hp-jewels.js?v=half113';
+import {paintHpJewels,combatHpLayout} from './hp-jewels.js?v=half113-mobileaudit116';
 import {LURE_WAKE,mixedRole} from './trial-profiles.js?v=mixed107-figure111-half113';
 import {paintIndustrialTerrain,paintIndustrialCamp,INDUSTRIAL_COLORS} from './sample-theme.js?v=sample76-art97';
 import {weaponFrame,bossFracture,isBossUnit} from './weapon-fx.js?v=0.8.0-weapon48';
@@ -51,14 +52,39 @@ function layers(canvas,s,view,polygon=false){
 }
 function paintTerrain(c,s){
  const palette={...COLORS,...PALETTES[s.map.id]};
+ const at=(x,y)=>s.map.tiles[y]?.[x],road=t=>t==='='||t==='+'||t==='c'||t==='v';
  for(let y=0;y<s.map.h;y++)for(let x=0;x<s.map.w;x++){
   const t=s.map.tiles[y][x],px=x*32,py=y*32,n=(x*73+y*127)%19;c.fillStyle=palette[t];c.fillRect(px,py,32,32);
   // Small deterministic stipple, never randomises between frames.
   if(t==='.'||t==='f'){c.fillStyle=t==='f'?'#526e4c':'#7b8f5c';for(let j=0;j<3;j++)c.fillRect(px+((n+j*11)%28),py+((n*3+j*7)%28),2,2);}
-  if(t==='f'){for(const [dx,dy]of [[6,14],[21,8],[18,25]]){c.fillStyle='#3b5748';c.fillRect(px+dx,py+dy,2,5);c.fillStyle='#3c634e';c.fillRect(px+dx-4,py+dy-8,10,9);c.fillStyle='#6e8b57';c.fillRect(px+dx-2,py+dy-11,6,7);}}
-  if(t==='~'){c.fillStyle='#91b2ad';c.fillRect(px+(n%9),py+10,12,1);c.fillRect(px+13,py+24,10,1);}
-  if(t==='+'){c.fillStyle='#725f43';for(let j=0;j<32;j+=6)c.fillRect(px,py+j,32,1);c.fillStyle='#d2b37a';c.fillRect(px+2,py,2,32);c.fillRect(px+28,py,2,32);}
-  if(t==='#'){c.fillStyle='#98a297';c.fillRect(px+3,py+5,22,20);c.fillStyle='#596b64';c.fillRect(px+7,py+16,20,12);}
+  if(t==='='){
+   // Shoulders follow the existing road connections, without suggesting a new route.
+   c.fillStyle='#716f493b';
+   if(!road(at(x,y-1)))c.fillRect(px,py,32,2);
+   if(!road(at(x,y+1)))c.fillRect(px,py+30,32,2);
+   if(!road(at(x-1,y)))c.fillRect(px,py,2,32);
+   if(!road(at(x+1,y)))c.fillRect(px+30,py,2,32);
+   c.fillStyle='#ead9b54a';c.fillRect(px+6+n%8,py+9,6,1);c.fillRect(px+18,py+23,5,1);
+  }
+  if(t==='f'){for(const [dx,dy]of [[6,14],[21,8],[18,25]]){
+   c.fillStyle='#233f3c45';c.fillRect(px+dx-2,py+dy+4,8,2);
+   c.fillStyle='#3b5748';c.fillRect(px+dx,py+dy,2,5);c.fillStyle='#8a8c604d';c.fillRect(px+dx,py+dy+1,1,3);
+   c.fillStyle='#3c634e';c.fillRect(px+dx-4,py+dy-8,10,9);c.fillStyle='#294e453e';c.fillRect(px+dx-4,py+dy-1,10,2);
+   c.fillStyle='#6e8b57';c.fillRect(px+dx-2,py+dy-11,6,7);c.fillStyle='#a4af764a';c.fillRect(px+dx-1,py+dy-10,3,1);
+  }}
+  if(t==='~'){
+   c.fillStyle='#91b2ad';c.fillRect(px+(n%9),py+10,12,1);c.fillRect(px+13,py+24,10,1);
+   // Bank lines stay inside water cells; bridges retain their full walkable silhouette.
+   const bank=(dx,dy)=>{const t=at(x+dx,y+dy);return t&&t!=='~'&&t!=='+';};
+   c.fillStyle='#3b626352';
+   if(bank(0,-1))c.fillRect(px,py,32,2);if(bank(0,1))c.fillRect(px,py+30,32,2);
+   if(bank(-1,0))c.fillRect(px,py,2,32);if(bank(1,0))c.fillRect(px+30,py,2,32);
+   c.fillStyle='#c1cbb66b';
+   if(bank(0,-1))c.fillRect(px+2,py+2,28,1);if(bank(0,1))c.fillRect(px+2,py+29,28,1);
+   if(bank(-1,0))c.fillRect(px+2,py+2,1,28);if(bank(1,0))c.fillRect(px+29,py+2,1,28);
+  }
+  if(t==='+'){c.fillStyle='#725f43';for(let j=0;j<32;j+=6)c.fillRect(px,py+j,32,1);c.fillStyle='#d2b37a';c.fillRect(px+2,py,2,32);c.fillRect(px+28,py,2,32);c.fillStyle='#564d3f';for(const yy of [3,21]){c.fillRect(px+3,py+yy,1,2);c.fillRect(px+28,py+yy,1,2);}}
+  if(t==='#'){c.fillStyle='#98a297';c.fillRect(px+3,py+5,22,20);c.fillStyle='#596b64';c.fillRect(px+7,py+16,20,12);c.fillStyle='#bbc0a654';c.fillRect(px+4,py+6,13,2);c.fillStyle='#45595559';c.fillRect(px+22,py+18,3,8);}
   if(t==='c')castle(c,px,py);
   if(t==='v'){c.fillStyle='#e0c58f';c.fillRect(px+7,py+14,19,13);c.fillStyle='#8f614d';c.beginPath();c.moveTo(px+4,py+14);c.lineTo(px+16,py+4);c.lineTo(px+29,py+14);c.fill();c.fillStyle='#524e45';c.fillRect(px+15,py+21,4,6);}
  }
@@ -69,7 +95,7 @@ function paintTactics(c,s,view,selected,{moves,attacks,danger},polygon=false){
   const t=s.map.tiles[y][x],px=x*32,py=y*32;
   if(danger.has(`${x},${y}`)){c.fillStyle='#b4445548';c.fillRect(px,py,32,32);}
   if(moves.has(`${x},${y}`)){
-   c.fillStyle='#306acbd4';c.fillRect(px,py,32,32);c.strokeStyle='#c1ddff48';c.lineWidth=.5;c.strokeRect(px+.5,py+.5,31,31);
+   c.fillStyle=!view.sampleTheme||view.sampleTheme==='original'?'#306acbb8':'#306acbd4';c.fillRect(px,py,32,32);c.strokeStyle='#c1ddff48';c.lineWidth=.5;c.strokeRect(px+.5,py+.5,31,31);
    // Terrain stays identifiable under a consistent blue plane.
    c.strokeStyle='#bddcffb3';c.lineWidth=1;c.beginPath();
    if(t==='f'){c.moveTo(px+3,py+25);c.lineTo(px+7,py+17);c.lineTo(px+11,py+25);c.closePath();c.moveTo(px+7,py+25);c.lineTo(px+7,py+29);}
@@ -115,7 +141,7 @@ function paintTactics(c,s,view,selected,{moves,attacks,danger},polygon=false){
   for(let y=0;y<s.map.h*32;y+=weather==='heavy'?15:31)for(let x=0;x<s.map.w*32;x+=29){const dx=(y*7)%23;c.moveTo(x+dx,y);c.lineTo(x+dx-3,y+8);}c.stroke();
  }
 }
-export function render(canvas,s,view){
+export function render(canvas,s,view,ambientTime){
  const tile=view.tile,ratio=Math.min(devicePixelRatio||1,2),width=Math.round(s.map.w*tile*ratio),height=Math.round(s.map.h*tile*ratio);
  if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
  canvas.style.width=`${s.map.w*tile}px`;canvas.style.height=`${s.map.h*tile}px`;
@@ -124,6 +150,7 @@ export function render(canvas,s,view){
  if(polygon){c.imageSmoothingEnabled=true;c.drawImage(polygon.terrain,0,0,s.map.w*32,s.map.h*32);}
  c.drawImage(layers(canvas,s,view,!!polygon).board,0,0);
  if(polygon){const r=polygon.unitsRect;c.drawImage(polygon.units,r.x,r.y,r.w,r.h);}
+ paintBoardMotion(c,s,view,ambientTime);
  const expanded=new Set(view.combatHp?.units.map(u=>u.id)||[]);
  if(view.jewel?.zoom)expanded.add(view.jewel.id);
  const selected=s.units.find(u=>u.id===view.selected),drawStyled=(c,u,hideHp=false)=>drawUnit(c,u,view.sampleTheme,view.lowHp,!!polygon,hideHp||expanded.has(u.id));
@@ -301,9 +328,9 @@ function drawGemFragments(c,u,frame){
 // Issue #101: the number appears alone above the unit, then rises a little and fades.
 function drawDamageNumber(c,s,e,card=null){
  const pop=Math.min(1,e.pop??1),size=Math.round(12+6*Math.sin(Math.min(1,pop*1.4)*Math.PI/2));
- const x=card?card.x+card.w-16:Math.max(14,Math.min(s.map.w*32-14,e.x*32+16)),y=card?card.y+25:Math.max(14,e.y*32-19-e.progress*10);
- c.save();c.globalAlpha=Math.max(0,1-Math.max(0,e.progress-.35)*1.6);c.font=`bold ${card?14:size}px system-ui`;c.textAlign='center';
- c.lineWidth=4;c.strokeStyle='#132b32';c.fillStyle=e.heal?'#b8ffd0':'#fff2c2';c.strokeText(e.text,x,y);c.fillText(e.text,x,y);c.restore();
+ const x=card?card.x+card.w-25*card.scale:Math.max(14,Math.min(s.map.w*32-14,e.x*32+16)),y=card?card.y+40*card.scale:Math.max(14,e.y*32-19-e.progress*10);
+ c.save();c.globalAlpha=Math.max(0,1-Math.max(0,e.progress-.35)*1.6);c.font=`bold ${card?18*card.scale:size}px system-ui`;c.textAlign='center';
+ c.lineWidth=card?3*card.scale:4;c.strokeStyle='#132b32';c.fillStyle=e.heal?'#b8ffd0':'#fff2c2';c.strokeText(e.text,x,y);c.fillText(e.text,x,y);c.restore();
 }
 // Issue #101: while gems break, the HP row is shown enlarged on a plate just above the unit,
 // clamped inside the map so edges never cut it off; one lost gem breaks per beat.
@@ -316,12 +343,12 @@ function drawGemCloseUp(c,s,u,frame){
  drawHalfFragments(c,{x:left+4,y:top+3},frame,12,1);
  c.restore();
 }
-function drawHalfFragments(c,origin,frame,size=12,gap=3){
+function drawHalfFragments(c,origin,frame,size=12,gap=3,scale=1){
  if(!frame||frame.index<0||frame.heal||frame.progress>=1)return;
  const p=frame.progress,x=origin.x+Math.floor(frame.index/2)*(size+gap)+(frame.index%2?.75:.25)*size,y=origin.y+size/2;
  c.save();c.globalAlpha=1-p;
  for(let k=0;k<5;k++){
-  const a=k*Math.PI*2/5+.4,r=1+p*9;c.fillStyle=k%2?'#fff1d6':'#ffd0ac';
+  const a=k*Math.PI*2/5+.4,r=(1+p*9)*scale;c.fillStyle=k%2?'#fff1d6':'#ffd0ac';
   c.beginPath();c.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r-2);c.lineTo(x+Math.cos(a)*r+2,y+Math.sin(a)*r);c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r+2);c.closePath();c.fill();
  }
  c.restore();
@@ -334,11 +361,14 @@ function drawCombatHp(c,s,view){
   c.strokeStyle=ally?'#8bb9db':'#e7a594';c.lineWidth=.7;
   c.beginPath();c.moveTo(card.x+card.w/2,card.y+card.h);c.lineTo(u.x*32+16,u.y*32+2);c.stroke();
   c.fillStyle='#15202af5';c.fillRect(card.x,card.y,card.w,card.h);c.lineWidth=1;c.strokeRect(card.x+.5,card.y+.5,card.w-1,card.h-1);
-  c.fillStyle=ally?'#b9ddfa':'#ffccb8';c.font='bold 7px system-ui';c.textAlign='left';c.fillText(`${ally?'味':'敵'} ${u.name}`,card.x+4,card.y+9,card.w-8);
-  const origin={x:card.x+5,y:card.y+13};
-  paintHpJewels(c,{...origin,hp,pendingEnd:frame?.pendingEnd??hp,size:12,gap:3,ally,lowHp:view.lowHp});
-  drawHalfFragments(c,origin,frame);
-  c.fillStyle='#f1e9d5';c.font='7px system-ui';c.fillText(`HP ${hp}/6${hp===0?' · '+(ally?'離脱':'撃破'):''}`,card.x+5,card.y+33,card.w-10);
+  const scale=card.scale;
+  c.fillStyle=ally?'#b9ddfa':'#ffccb8';c.font=`bold ${12*scale}px system-ui`;c.textAlign='left';c.fillText(`${ally?'味方':'敵'} ${u.name}`,card.x+8*scale,card.y+16*scale,card.w-16*scale);
+  const origin={x:card.x+8*scale,y:card.y+26*scale};
+  paintHpJewels(c,{...origin,hp,pendingEnd:frame?.pendingEnd??hp,size:14*scale,gap:3*scale,ally,lowHp:view.lowHp});
+  // The fragments belong to the gem row; they never cover current HP or the damage number.
+  c.save();c.beginPath();c.rect(origin.x-3*scale,origin.y-4*scale,54*scale,22*scale);c.clip();
+  drawHalfFragments(c,origin,frame,14*scale,3*scale,scale);c.restore();
+  c.fillStyle='#f1e9d5';c.font=`bold ${14*scale}px system-ui`;c.fillText(`HP ${hp}/6${hp===0?' · '+(ally?'離脱':'撃破'):''}`,card.x+8*scale,card.y+58*scale,card.w-16*scale);
   c.restore();
  }
  return cards;
@@ -387,7 +417,13 @@ function drawRoute(c,path){
  const end=path.at(-1),prev=path.at(-2),dx=end.x-prev.x,dy=end.y-prev.y,x=end.x*32+16,y=end.y*32+16;
  c.fillStyle='#fff1ba';c.beginPath();c.moveTo(x+dx*8,y+dy*8);c.lineTo(x-dx*3-dy*6,y-dy*3+dx*6);c.lineTo(x-dx*3+dy*6,y-dy*3-dx*6);c.closePath();c.fill();c.restore();
 }
-function castle(c,x,y){c.fillStyle='#52645f';c.fillRect(x+3,y+10,26,19);c.fillStyle='#c6c6a5';c.fillRect(x+6,y+8,20,17);for(const xx of [4,13,23]){c.fillRect(x+xx,y+3,5,11);c.fillStyle='#e0d5af';c.fillRect(x+xx,y+3,5,3);c.fillStyle='#c6c6a5';}c.fillStyle='#354b4b';c.fillRect(x+13,y+16,7,10);}
+function castle(c,x,y){
+ c.fillStyle='#52645f';c.fillRect(x+3,y+10,26,19);c.fillStyle='#c6c6a5';c.fillRect(x+6,y+8,20,17);
+ for(const xx of [4,13,23]){c.fillRect(x+xx,y+3,5,11);c.fillStyle='#e0d5af';c.fillRect(x+xx,y+3,5,3);c.fillStyle='#c6c6a5';}
+ c.fillStyle='#e0d5af';c.fillRect(x+7,y+10,17,1);c.fillRect(x+7,y+15,4,1);c.fillRect(x+21,y+20,3,1);
+ c.fillStyle='#899582';c.fillRect(x+8,y+17,3,1);c.fillRect(x+22,y+12,2,1);c.fillRect(x+24,y+7,1,5);
+ c.fillStyle='#354b4b';c.fillRect(x+13,y+16,7,10);c.fillStyle='#aab397';c.fillRect(x+12,y+16,1,9);
+}
 // One original, equipment-led silhouette per unit. No external sprite assets.
 function drawUnit(c,u,theme=null,lowHp=null,polygon=false,hideHp=false){const x=u.x*32,y=u.y*32,blue=u.team==='ally',spent=blue&&u.acted;
  const ink=spent?'#46504e':'#21323d',col=spent?'#7c8581':blue?'#376ec0':'#bb4352',light=spent?'#b4b8a6':blue?'#9ed6f1':'#ffb09b',skin=spent?'#b6b9a2':'#efd6a4';
@@ -425,6 +461,16 @@ function drawUnit(c,u,theme=null,lowHp=null,polygon=false,hideHp=false){const x=
    c.strokeStyle='#f7edc8';c.lineWidth=1;c.beginPath();c.moveTo(x+24,y+6);c.lineTo(x+24,y+27);c.stroke();rect(20,16,9,2,skin);
   }else{rect(25,3,3,18,ink);rect(25,4,2,16,metal);rect(22,20,8,2,'#edc577');rect(25,22,2,5,wood);rect(10,3,4,7,metal);}
  }
+ // One-pixel material edges leave each familiar silhouette and the HP row intact.
+ if(!theme||theme==='original'){
+  const edge=spent?'#c5c7b3':'#fff0c1';
+  if(u.type==='shield'){rect(7,14,7,1,edge);rect(7,15,1,7,edge);}
+  else if(u.type==='bow'){rect(8,12,1,8,edge);rect(21,16,4,1,edge);}
+  else if(u.type==='horse'){rect(6,19,9,1,edge);rect(25,13,2,1,edge);}
+  else if(u.type==='mage'){rect(22,17,5,1,edge);rect(22,18,1,5,edge);}
+  else if(u.type==='shooter'){rect(6,14,8,1,edge);rect(8,21,10,1,edge);}
+  else if(u.type!=='healer'&&u.type!=='medic'){rect(25,5,1,9,edge);}
+ }
  }
  }
  // Persistent high-contrast class badge remains readable for spent units.
@@ -434,8 +480,11 @@ function drawUnit(c,u,theme=null,lowHp=null,polygon=false,hideHp=false){const x=
   rect(2,26,28,6,'#15202a');
   paintHpJewels(c,{x:x+3,y:y+26.5,hp:u.hp,size:7,height:5,gap:2,ally:blue,lowHp:u.alive!==false?lowHp:null});
  }
- // The palette communicates allegiance; a dot still distinguishes spent allies.
- if(spent){rect(26,3,4,4,'#f6e6b1');rect(27,4,2,2,ink);}
+ // Spent allies keep a shape cue as well as their quieter palette.
+ if(spent){
+  if(!theme||theme==='original'){rect(24,1,7,7,'#263937');rect(25,4,1,2,'#f6e6b1');rect(26,5,1,2,'#f6e6b1');rect(27,4,1,2,'#f6e6b1');rect(28,3,1,2,'#f6e6b1');rect(29,2,1,2,'#f6e6b1');}
+  else{rect(26,3,4,4,'#f6e6b1');rect(27,4,2,2,ink);}
+ }
 }
 function cursor(c,p,color){const x=p.x*32,y=p.y*32;c.fillStyle='#273847';for(const [dx,dy]of [[0,0],[23,0],[0,23],[23,23]])c.fillRect(x+dx,y+dy,9,9);c.fillStyle=color;for(const [dx,dy,sx,sy]of [[1,1,1,1],[30,1,-1,1],[1,30,1,-1],[30,30,-1,-1]]){c.fillRect(x+dx+(sx<0?-7:0),y+dy,8,2);c.fillRect(x+dx,y+dy+(sy<0?-7:0),2,8);}}
 export function mini(canvas,s,viewport,tile,theme=null){const c=canvas.getContext('2d');c.clearRect(0,0,64,120);const sx=64/s.map.w,sy=120/s.map.h;for(let y=0;y<s.map.h;y++)for(let x=0;x<s.map.w;x++){c.fillStyle=theme==='industrial'?INDUSTRIAL_COLORS[s.map.tiles[y][x]]:theme==='fantasy'?FANTASY_COLORS[s.map.tiles[y][x]]:PALETTES[s.map.id]?.[s.map.tiles[y][x]]||COLORS[s.map.tiles[y][x]];c.fillRect(x*sx,y*sy,sx+.3,sy+.3);}for(const u of alive(s)){c.fillStyle=u.team==='ally'?'#ace4f3':'#b43947';c.fillRect(u.x*sx,u.y*sy,Math.max(sx,3),Math.max(sy,3));}c.strokeStyle='#fff0ad';c.lineWidth=1;c.strokeRect(viewport.scrollLeft/tile*sx,viewport.scrollTop/tile*sy,viewport.clientWidth/tile*sx,viewport.clientHeight/tile*sy);}
