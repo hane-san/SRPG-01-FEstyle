@@ -16,12 +16,22 @@ try{
   const labels=await page.locator('#deploymentList button').allTextContents();assert.equal(labels.length,9);
   await page.locator('#deploymentList button').first().click();
   assert((await page.locator('#commandHint').innerText()).includes('リオ'),'reserve identity stays visible');
-  const firstBefore=await t.state();await t.slide(camp,{x:5,y:14});await t.settled();
+  const firstBefore=await t.state();
+  // A castle route passing over an enemy must not silently commit a stale tile.
+  await t.slide(camp,{x:5,y:14},{end:false});
+  await t.touch('touchMove',[await t.point({x:4,y:12})]);
+  await t.touch('touchMove',[await t.point({x:6,y:15})]);
+  await t.touch('touchEnd',[]);await t.settled();
+  assert.deepEqual(await t.state(),firstBefore);
+  assert((await t.draft()).sortie,'a cancelled castle gesture keeps the reserve selected');
+  await t.slide(camp,{x:5,y:14});await t.settled();
   const firstExpected=structuredClone(firstBefore);assert(E.deployAndAct(firstExpected,'a1',{x:5,y:14},'wait').ok);assert.deepEqual(await t.state(),firstExpected);assert.deepEqual(await t.camera(),camera);
   await t.tap(camp);await page.waitForFunction(()=>document.querySelector('#modal').open);await page.locator('#deploymentList button').first().click();
   await t.slide(camp,{x:4,y:15});await t.settled();state=await t.state();assert.equal(state.deployedThisTurn,2);
   assert(state.units.find(u=>u.id==='a1').acted&&state.units.find(u=>u.id==='a2').acted);
+  assert.equal(await page.locator('#app').getAttribute('data-next'),'end');
   await t.endTurn();state=await t.state();assert.equal(state.phase,1);assert.equal(state.turn,2);assert.equal(state.units.find(u=>u.id==='a1').acted,false);
+  assert.equal(await page.locator('#app').getAttribute('data-next'),'unit');
   // The first troop can be reached through the normal Next control, and an empty-tile tap is immediate wait.
   await page.locator('#nextUnit').click();assert((await t.draft()).selected);
   await t.tap({x:4,y:15});const quietBefore=await t.state();await t.tap({x:3,y:15});await t.settled();

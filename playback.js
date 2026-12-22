@@ -37,7 +37,7 @@ export function createPlayback({hitProfile=()=>'current',getState,setState,view,
    }else if(event.kind==='move'){
     setState(state);onMessage(`${actor.name}が移動`);
     for(let i=1;i<event.path.length;i++){
-     const a=event.path[i-1],b=event.path[i];if(!isFast())sound.play('step');
+     const a=event.path[i-1],b=event.path[i];if(!isFast())sound.play('step',2,false,{type:actor.type,tile:state.map?.tiles?.[b.y]?.[b.x],index:i});
      await tween(duration(65),p=>{view.animation={...event,stage:'move',segment:i,progress:p};view.motion={id:event.actor,x:a.x+(b.x-a.x)*p,y:a.y+(b.y-a.y)*p,bob:Math.sin(p*Math.PI)*.06};
       // A landing mark lives *inside* the existing 65ms step, never adds delay.
       view.stepLanding=!isFast()&&!isReduced()&&p>=.68?{x:b.x,y:b.y,progress:(p-.68)/.32}:null;draw();
