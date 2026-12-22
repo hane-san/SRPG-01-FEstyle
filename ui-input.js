@@ -9,9 +9,17 @@ export function createGesture(threshold=10){
   reset(){ids.clear();start=null;}
  };
 }
+// A fast flick can make Chromium consume the next tap to stop inertial
+// scrolling, even when the route used pointer capture and touch-action:none.
+// Only game-owned surfaces opt out. Pointer events still own all commands.
+function preventNativeFlick(e){
+ if(e.cancelable)e.preventDefault();
+}
+
 // All battlefield gestures are owned by the game from pointerdown, including pan.
 // This prevents Safari/Chrome from claiming a slide before selection is established.
 export function bindMapInput(viewport,onTap,begin=()=>({pan:true})){
+ viewport.addEventListener('touchmove',preventNativeFlick,{passive:false});
  const g=createGesture(),ids=new Set();let active=null,blocked=false,edgeFrame=null;
  const stopEdge=()=>{if(edgeFrame!==null)cancelAnimationFrame(edgeFrame);edgeFrame=null;};
  const cancel=()=>{stopEdge();active?.interaction.cancel?.();active=null;};
@@ -131,11 +139,15 @@ export function bindReserveInput(root,viewport,begin){
  const abort=e=>{pointers.delete(e.pointerId);if(active?.id===e.pointerId)cancel();};
  const reset=()=>{cancel();pointers.clear();};
  const hidden=()=>{if(document.hidden)reset();};
+ const reserveMove=e=>{
+  if(e.target.closest?.('[data-reserve-id]'))preventNativeFlick(e);
+ };
+ root.addEventListener('touchmove',reserveMove,{passive:false});
  document.addEventListener('pointerdown',down,{capture:true,passive:false});
  document.addEventListener('pointermove',move,{capture:true,passive:false});
  document.addEventListener('pointerup',up,{capture:true,passive:false});
  document.addEventListener('pointercancel',abort,true);
  document.addEventListener('click',click,true);
  window.addEventListener('blur',reset);document.addEventListener('visibilitychange',hidden);
- return ()=>{cancel();document.removeEventListener('pointerdown',down,true);document.removeEventListener('pointermove',move,true);document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',abort,true);document.removeEventListener('click',click,true);window.removeEventListener('blur',reset);document.removeEventListener('visibilitychange',hidden);};
+ return ()=>{cancel();root.removeEventListener('touchmove',reserveMove);document.removeEventListener('pointerdown',down,true);document.removeEventListener('pointermove',move,true);document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',abort,true);document.removeEventListener('click',click,true);window.removeEventListener('blur',reset);document.removeEventListener('visibilitychange',hidden);};
 }

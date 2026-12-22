@@ -57,6 +57,24 @@ try{
   assert(targets.every(r=>r.w>=44&&r.h>=44&&r.left>=0&&r.right<=width),JSON.stringify(targets));
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(t.errors,[]);results.push({width,height,naturalOpening:true,attackCounter:true,saveMute:true,targets});await browser.close();browser=null;
  }
+ // A single fast move can trigger native fling suppression. A mouse click
+ // would miss this regression: tap End as soon as the second sortie settles.
+ {
+  browser=await launch();
+  const t=await setup(browser,390,844,{reducedMotion:'no-preference'}),{page}=t;
+  await t.reset();
+  const camp=(await t.state()).map.camp;
+  for(const dest of [{x:5,y:14},{x:4,y:15}]){
+   await t.tap(camp);await page.locator('#deploymentList button').first().tap();
+   await t.slide(camp,dest,{steps:1});await t.settled();
+  }
+  assert.equal((await t.state()).deployedThisTurn,2);
+  await page.locator('#endTurn').tap();
+  await page.waitForFunction(()=>!srpgDebug.busy()&&srpgDebug.snapshot().turn===2,null,{timeout:5000});
+  assert.equal((await t.state()).phase,1);
+  assert.deepEqual(t.errors,[]);results.push({fastFlickThenTouchEndTurn:true});
+  await browser.close();browser=null;
+ }
  // A short reproduction on the west edge of map04; regular stats/rules are untouched.
  browser=await launch();const t=await setup(browser,390,568),{page}=t,s=E.createGame(3);
  let edge=null;for(let y=2;y<s.map.h-2;y++){const a={x:0,y},e={x:1,y};if([a,e,{x:0,y:y+1}].every(p=>Number.isFinite(E.terrain(s,p)?.cost))){edge={a,e};break;}}
