@@ -16,12 +16,22 @@ try{
   const labels=await page.locator('#deploymentList button').allTextContents();assert.equal(labels.length,9);
   await page.locator('#deploymentList button').first().click();
   assert((await page.locator('#commandHint').innerText()).includes('リオ'),'reserve identity stays visible');
-  const firstBefore=await t.state();await t.slide(camp,{x:5,y:14});await t.settled();
+  const firstBefore=await t.state();
+  // A castle route passing over an enemy must not silently commit a stale tile.
+  await t.slide(camp,{x:5,y:14},{end:false});
+  await t.touch('touchMove',[await t.point({x:4,y:12})]);
+  await t.touch('touchMove',[await t.point({x:6,y:15})]);
+  await t.touch('touchEnd',[]);await t.settled();
+  assert.deepEqual(await t.state(),firstBefore);
+  assert((await t.draft()).sortie,'a cancelled castle gesture keeps the reserve selected');
+  await t.slide(camp,{x:5,y:14});await t.settled();
   const firstExpected=structuredClone(firstBefore);assert(E.deployAndAct(firstExpected,'a1',{x:5,y:14},'wait').ok);assert.deepEqual(await t.state(),firstExpected);assert.deepEqual(await t.camera(),camera);
   await t.tap(camp);await page.waitForFunction(()=>document.querySelector('#modal').open);await page.locator('#deploymentList button').first().click();
   await t.slide(camp,{x:4,y:15});await t.settled();state=await t.state();assert.equal(state.deployedThisTurn,2);
   assert(state.units.find(u=>u.id==='a1').acted&&state.units.find(u=>u.id==='a2').acted);
+  assert.equal(await page.locator('#app').getAttribute('data-next'),'end');
   await t.endTurn();state=await t.state();assert.equal(state.phase,1);assert.equal(state.turn,2);assert.equal(state.units.find(u=>u.id==='a1').acted,false);
+  assert.equal(await page.locator('#app').getAttribute('data-next'),'unit');
   // The first troop can be reached through the normal Next control, and an empty-tile tap is immediate wait.
   await page.locator('#nextUnit').click();assert((await t.draft()).selected);
   await t.tap({x:4,y:15});const quietBefore=await t.state();await t.tap({x:3,y:15});await t.settled();
@@ -46,6 +56,24 @@ try{
   const targets=await page.locator('footer button,#battleHeader button').evaluateAll(nodes=>nodes.filter(e=>!e.hidden).map(e=>({text:e.textContent,w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})));
   assert(targets.every(r=>r.w>=44&&r.h>=44&&r.left>=0&&r.right<=width),JSON.stringify(targets));
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(t.errors,[]);results.push({width,height,naturalOpening:true,attackCounter:true,saveMute:true,targets});await browser.close();browser=null;
+ }
+ // A single fast move can trigger native fling suppression. A mouse click
+ // would miss this regression: tap End as soon as the second sortie settles.
+ {
+  browser=await launch();
+  const t=await setup(browser,390,844,{reducedMotion:'no-preference'}),{page}=t;
+  await t.reset();
+  const camp=(await t.state()).map.camp;
+  for(const dest of [{x:5,y:14},{x:4,y:15}]){
+   await t.tap(camp);await page.locator('#deploymentList button').first().tap();
+   await t.slide(camp,dest,{steps:1});await t.settled();
+  }
+  assert.equal((await t.state()).deployedThisTurn,2);
+  await page.locator('#endTurn').tap();
+  await page.waitForFunction(()=>!srpgDebug.busy()&&srpgDebug.snapshot().turn===2,null,{timeout:5000});
+  assert.equal((await t.state()).phase,1);
+  assert.deepEqual(t.errors,[]);results.push({fastFlickThenTouchEndTurn:true});
+  await browser.close();browser=null;
  }
  // A short reproduction on the west edge of map04; regular stats/rules are untouched.
  browser=await launch();const t=await setup(browser,390,568),{page}=t,s=E.createGame(3);

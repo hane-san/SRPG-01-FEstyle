@@ -25,12 +25,25 @@ export function createAudio(storage){
   if(!enabled||!context||globalThis.document?.hidden)return;
   if(kind==='step'){const now=performance.now();if(now-lastStep<55)return;lastStep=now;}
   try{
-   if(kind==='select')note(520,.045);
+   if(kind==='select'){
+    note(392,.052,0,'triangle',392,.035);note(587,.074,.023,'sine',587,.037);
+   }
+   else if(kind==='target'){
+    // A short falling fifth for contact, distinct from the rising confirm.
+    note(880,.05,0,'triangle',880,.035);note(587,.066,.03,'triangle',587,.038);
+   }
    else if(kind==='cursor')note(700,.025,0,'sine');
    else if(kind==='confirm'){note(520,.055);note(780,.08,.045);}
    else if(kind==='lock'){burst(.022,.035,2400);note(820,.04,0,'triangle',610,.025);}
    else if(kind==='cancel')note(360,.07,0,'triangle',220);
-   else if(kind==='step')note(125,.035,0,'triangle',70);
+   else if(kind==='step'){
+    const bridge=options.tile==='+',horse=options.type==='horse',forest=options.tile==='f';
+    const foot=(options.index%2?1:.92)*(horse?104:132);
+    note(foot,.038,0,'triangle',foot*.54,horse?.057:.046);
+    if(bridge)note(365,.047,.006,'triangle',270,.027);
+    else if(forest)burst(.048,.025,2800);
+    if(horse)note(168,.028,.029,'triangle',90,.03);
+   }
    else if(kind==='combat-windup'){
     // A restrained draw/swish; the weight belongs at contact, after anticipation.
     const bow=options.type==='bow',gun=options.type==='shooter';
@@ -136,7 +149,11 @@ export function createAudio(storage){
    else if(kind==='defend'){burst(.035,.055,2600);note(1500,.07,0,'sine',900,.06);note(750,.06,.018,'triangle',580,.03);}
    else if(kind==='defeat'){burst(.09,.07,750);note(180,.24,0,'sawtooth',35,.045);note(75,.28,.02,'sine',25,.065);}
    else if(kind==='heal'){note(520,.12);note(650,.13,.06);note(780,.15,.12);}
-   else if(kind==='phase'){note(390,.08);note(520,.12,.07);}
+   else if(kind==='phase'){
+    // Enemy advance, support and events each resolve in a different register.
+    const pitches={1:[392,494,587],2:[330,220],3:[659,784],4:[494,440]}[amount];
+    pitches?.forEach((hz,i)=>note(hz,.095,.052*i,amount===3?'sine':'triangle',hz,.04));
+   }
    else return;
    played++;
   }catch{/* Audio failure must never interrupt a command. */}

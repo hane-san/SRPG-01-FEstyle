@@ -17,17 +17,36 @@ try{
   assert.equal(await page.locator('#maps .map-card').count(),6,'standalone battle choices remain available');
   assert.equal(await page.getByRole('button',{name:'01 外縁工業地帯を試す',exact:true}).count(),1,'art trial remains available');
   await page.screenshot({path:`test-results/menu-journey-${width}-${height}.png`});
+  assert.equal(await page.locator('#maps canvas.map-thumbnail').count(),6);
+  await page.locator('#menuLinks [aria-controls="audioDetails"]').tap();
+  assert.equal(await page.locator('#audioDetails').evaluate(e=>e.open),true);
   await campaign.tap();await t.settled();assert.equal(await page.locator('#modal').evaluate(e=>e.open),false);
   assert.equal((await t.state()).map.id,0);assert.equal((await t.state()).units.filter(u=>u.team==='ally'&&u.deployed).length,0);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('field-command-save-v1')).campaign),true,'primary entry really starts the campaign');
   // Specialists intentionally have no Attack button. Enter must focus Wait,
   // rather than crash or submit an action when moving keyboard focus to the dock.
-  await page.locator('#orders button').tap();await page.locator('#deploymentList button').filter({hasText:'魔術師'}).first().tap();
+  await page.locator('#orders button').tap();
+  const choices=await page.locator('#deploymentList button').all();
+  assert.equal(choices.length,9);
+  for(const choice of choices){
+   const area=await reachable(choice);
+   assert(area.inside&&area.tappable&&area.height>=44,JSON.stringify({width,height,area}));
+  }
+  await page.screenshot({path:`test-results/reserve-grid-${width}-${height}.png`});
+  await page.locator('#deploymentList button').filter({hasText:'魔術師'}).first().tap();
   await page.locator('#mapViewport').focus();await page.keyboard.press('Enter');
   const specialistState=await t.state(),specialistDraft=await t.draft(),specialistCamera=await t.camera(),specialistSave=await page.evaluate(()=>localStorage.getItem('field-command-save-v1'));
   assert.equal(await page.locator('#attackOrder').count(),0);assert.equal(await page.locator('#waitOrder').count(),1);
   await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>document.activeElement.id),'waitOrder','specialist Enter focuses existing Wait');
   assert.deepEqual(await t.state(),specialistState);assert.deepEqual(await t.draft(),specialistDraft);assert.deepEqual(await t.camera(),specialistCamera);assert.equal(await page.evaluate(()=>localStorage.getItem('field-command-save-v1')),specialistSave);
+  // A chapter transition has earned progress even with no order on turn one.
+  await t.reset(createGame(1),undefined,true);
+  const arrived=await page.evaluate(()=>localStorage.getItem('field-command-save-v1'));
+  await page.locator('#menuBtn').tap();await campaign.tap();
+  assert(await page.locator('#newBattleConfirm').isVisible());
+  await page.locator('#closeModal').tap();
+  assert.equal((await t.state()).map.id,1);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('field-command-save-v1')),arrived);
   // A supported save in chapter2: opening/closing the menu must never reset it.
   const continued=createGame(1);continued.turn=3;await t.reset(continued,undefined,true);
   await page.waitForFunction(()=>{const p=document.querySelector('#mapViewport'),v=srpgDebug.draft();return Math.abs(v.polygonVisible.y-p.scrollTop/v.tile)<.001;});

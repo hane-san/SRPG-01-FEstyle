@@ -10,14 +10,15 @@ import {appendChapter,chronicleLines} from './chronicle.js?v=0.8.0-war43';
 import {RELEASE,SKILLS,PROMOTIONS,RULES,CLASS_ROLES} from './config.js?v=0.8.0-p3-26-sortie29-classes68';
 import {MAPS} from './data.js?v=0.8.0-issue17-p3-26-sortie29-map38-m02-war43-m02gate57-m04bridge58-m03guard59-m06phase63-m04cross66-m05rain61-garrison23-classes68-balance72';
 import * as E from './engine.js?v=0.8.0-issue17-p3-26-sortie29-map38-m02-war43-m02gate57-m04bridge58-m03guard59-m06phase63-m04cross66-m05rain61-garrison23-classes68-balance72-trial92-mixed107-figure111-half113';
-import {render,mini} from './render.js?v=trial90-0.8.0-position22-p3-26-sortie29-issue24-gems28-flick35-fx39-weapon48-map38-m02-war43-m02gate57-m04bridge58-m03guard59-m06phase63-m04cross66-m05rain61-garrison23-classes68-balance72-p3mark79-sample76-conserve79-ui96-trial92-art97-crystal101-mixed107-polygon109-figure111-half113-mobileaudit116-default2d117';
-import {bindMapInput,createHoldLock,bindReserveInput} from './ui-input.js?v=trial90-hold115';
+import {frontier,mapThumbnail,addMenuLinks} from './field-ui.js?v=field125';
+import {render,mini,unitPortrait} from './render.js?v=trial90-0.8.0-position22-p3-26-sortie29-issue24-gems28-flick35-fx39-weapon48-map38-m02-war43-m02gate57-m04bridge58-m03guard59-m06phase63-m04cross66-m05rain61-garrison23-classes68-balance72-p3mark79-sample76-conserve79-ui96-trial92-art97-crystal101-mixed107-polygon109-figure111-half113-mobileaudit116-default2d117-field125';
+import {bindMapInput,createHoldLock,bindReserveInput} from './ui-input.js?v=trial90-hold115-flick125';
 import {readSave,writeSave} from './save.js?v=0.8.0-p3-26-save37-war43-classes68';
 import {attackTargets,battleForecast,nextReady,slideDraft,routeSummary} from './ui-model.js?v=0.8.0-position22-p3-26-map38-m02-war43-m02gate57-m04bridge58-m03guard59-m06phase63-m04cross66-m05rain61-garrison23-classes68-balance72-mixed107-figure111-half113';
-import {createAudio} from './audio.js?v=0.8.0-issue17-sortie29-issue24-gems28-flick35-weapon48-figure111-half113';
+import {createAudio} from './audio.js?v=0.8.0-issue17-sortie29-issue24-gems28-flick35-weapon48-figure111-half113-field125';
 import {createMusic,buildTrack,SCORES,BONUS_SCORES,MUSIC_LIBRARY,trackNumber,assignedTrackNumber,trackByNumber,THEME_SCORE_START} from './music.js?v=0.8.0-library42-theme104';
 import {STYLE_THEME} from './music-theme.js?v=theme104';
-import {createPlayback} from './playback.js?v=0.8.0-issue17-sortie29-gems28-flick35-fx39-weapon48-ui96-trial92-crystal101-mixed107-figure111-half113-mobileaudit116';
+import {createPlayback} from './playback.js?v=0.8.0-issue17-sortie29-gems28-flick35-fx39-weapon48-ui96-trial92-crystal101-mixed107-figure111-half113-mobileaudit116-field125';
 import {DISPLAY_NAME} from './display-name.js?v=0.8.0-display-2fb0ebb2368b';
 const $=id=>document.getElementById(id),canvas=$('battlefield'),vp=$('mapViewport');
 // The preview is a separate, nonpersistent URL session. Normal saves are never read/written here.
@@ -56,6 +57,7 @@ const sound=createAudio(),music=createMusic();
 let themeMusic=sampleMode&&new URLSearchParams(location.search).get('music')!=='fixed';
 function applyThemeMusic(){music.setThemeOverride(themeMusic&&Object.hasOwn(STYLE_THEME,previewStyle)?THEME_SCORE_START+STYLE_THEME[previewStyle]:null);}
 applyThemeMusic();
+document.documentElement.dataset.fast=String(fast);
 let battleCard=null,lastNotice=null,pendingUndo=null;
 let thumb='right';try{thumb=thumbSide(localStorage.getItem('field-command-thumb-side'));}catch{}
 function applyThumb(){
@@ -137,6 +139,16 @@ function jumpToWarning(){
  else{const focus=warningFocus(s.warnings,visibleTiles());if(!focus?.offscreen)return;warningReturn={key:warningKey(),left:vp.scrollLeft,top:vp.scrollTop};recenter(focus,true);}
  draw();updateWarningJump();
 }
+function nextAction(){
+ if(E.alive(s,'ally').some(u=>!u.acted))return '未行動の部隊を選択';
+ return view.sortieAvailable?'本城から追加出撃できます':'行動完了 · 敵フェーズへ';
+}
+function sortieButton(extra=''){
+ const remaining=view.sortieAvailable?Math.min(E.deploymentLimit(s)-s.deployedThisTurn,RULES.maxDeployed-E.alive(s,'ally').length,E.reserves(s).length):0;
+ const b=button(`出撃可 ${remaining}隊 / 予備${E.reserves(s).length}隊`,openDeployment,'sortie-button subtle '+extra);
+ b.disabled=!view.sortieAvailable;
+ return b;
+}
 function refresh(){
  view.sortieAvailable=E.canDeploy(s);
  // The comparison checkpoint is the untouched start of each ally phase (#92).
@@ -157,6 +169,7 @@ function refresh(){
  }
  $('forecast').dataset.level=signals.level;
  const ready=E.alive(s,'ally').filter(u=>!u.acted).length;
+ $('app').dataset.next=locked||s.status!=='playing'?'busy':selected()?'draft':ready?'unit':view.sortieAvailable?'deploy':'end';
  $('moveUndo').hidden=locked||!!view.dragging||!pendingUndo||s.phase!==1||s.status!=='playing';
  $('endTurn').disabled=locked||view.dragging||s.status!=='playing';$('endTurn').textContent=locked?'進行中…':ready?`敵フェーズへ（未行動${ready}）`:'敵フェーズへ →';
  $('nextUnit').disabled=locked||view.dragging||s.status!=='playing'||!ready;
@@ -197,8 +210,11 @@ function panel(){
   const row=document.createElement('div');row.className='action-row';row.append(button('再試行',()=>confirmRestart(s.map.id)));if(!sampleMode&&s.status==='victory'&&s.map.id<2){if(campaign&&s.map.id===1)row.append(button('上級職の技能を選ぶ',promotionMenu));row.append(button(campaign?'次章へ（補充と昇格）':'次のマップ',()=>start(s.map.id+1,campaign,campaign?s.lost:[],campaign?s.specialties:{},campaign?appendChapter(s.chronicle,s):[]),'primary'));}if(campaign&&(s.chronicle?.length||s.status==='victory'))row.append(button('戦果記録',warRecord));root.append(row);return;
  }
  if(!u){if(battleCard||lastNotice){renderReport(root);return;}if(locked){root.textContent='部隊が行動中…';return;}
-   const hint=document.createElement('span');hint.textContent=openingHint();root.append(hint);
-   const b=button(`出撃可 ${E.canDeploy(s)?E.deploymentLimit(s)-s.deployedThisTurn:0}隊 / 予備${E.reserves(s).length}隊`,openDeployment,'subtle');b.disabled=!E.canDeploy(s);root.append(b);return;}
+   const hint=document.createElement('span'),count=document.createElement('strong');
+   const field=E.alive(s,'ally');
+   count.textContent=`戦場 ${field.length}/${RULES.maxDeployed}隊　未行動 ${field.filter(a=>!a.acted).length}隊`;
+   hint.append(count,openingHint());root.append(hint);
+   root.append(sortieButton());return;}
  const dest=view.dest||u,targets=u.team==='ally'&&!u.acted?attackTargets(s,u,dest):[],target=targets.find(t=>t.id===view.target);
  const head=document.createElement('div');head.className='unit-head';head.innerHTML=`<strong>${escapeHTML(u.name)}${view.sortie?' · 出撃準備':''}</strong><span><b class='hp-value ${u.hp<=2?'hp-critical':''}'>HP ${u.hp}/${u.maxHp}</b> · ${escapeHTML(u.label)}${target?` → ${escapeHTML(target.name)}`:''}</span>`;root.append(head);
  const pre=document.createElement('div');pre.id='actionPreview';pre.className='preview';pre.setAttribute('aria-live','polite');
@@ -207,8 +223,8 @@ function panel(){
  else if(view.attackError)pre.textContent=view.attackError;
  else if(target){
   const p=battleForecast(s,u,target,dest);pre.classList.add('combat-forecast');
-  const bar=(hp,max,kind)=>`<div class="hp-track ${kind}" aria-hidden="true"><i style="width:${Math.max(0,hp/max*100)}%"></i></div>`;
-  pre.innerHTML=`<div class="forecast-side ally" aria-label="味方 ${escapeHTML(u.name)}、現在HP${u.hp}、行動後${p.allyAfter}"><strong class="forecast-name">味方 · ${escapeHTML(u.name)}</strong><span>HP ${u.hp} → 残${p.allyAfter}</span>${bar(p.allyAfter,u.maxHp,'ally')}<small class="${p.allyAfter===0?'fatal':''}">被反撃 −${p.counter}${p.allyAfter===0?' · ⚠ 離脱':''}</small></div><div class="forecast-side enemy" aria-label="敵 ${escapeHTML(target.name)}、現在HP${target.hp}、攻撃後${p.enemyAfter}"><strong class="forecast-name">敵 · ${escapeHTML(target.name)}</strong><span>HP ${target.hp} → 残${p.enemyAfter}</span>${bar(p.enemyAfter,target.maxHp,'enemy')}<small>被攻撃 −${p.damage}${p.enemyAfter===0?' · 撃破':u.type==='bow'?' · 隣接不可':u.type==='shooter'?' · 距離3は1':''}</small></div>`;
+  const bar=(hp,max,kind,current)=>`<div class="hp-track ${kind}" style="--current-hp:${100*current/max}%" aria-hidden="true"><i style="width:${Math.max(0,hp/max*100)}%"></i></div>`;
+  pre.innerHTML=`<div class="forecast-side ally" aria-label="味方 ${escapeHTML(u.name)}、現在HP${u.hp}、行動後${p.allyAfter}"><strong class="forecast-name">味方 · ${escapeHTML(u.name)}</strong><span>HP ${u.hp} → 残${p.allyAfter}</span>${bar(p.allyAfter,u.maxHp,'ally',u.hp)}<small class="${p.allyAfter===0?'fatal':''}">被反撃 −${p.counter}${p.allyAfter===0?' · ⚠ 離脱':''}</small></div><div class="forecast-side enemy" aria-label="敵 ${escapeHTML(target.name)}、現在HP${target.hp}、攻撃後${p.enemyAfter}"><strong class="forecast-name">敵 · ${escapeHTML(target.name)}</strong><span>HP ${target.hp} → 残${p.enemyAfter}</span>${bar(p.enemyAfter,target.maxHp,'enemy',target.hp)}<small>被攻撃 −${p.damage}${p.enemyAfter===0?' · 撃破':u.type==='bow'?' · 隣接不可':u.type==='shooter'?' · 距離3は1':''}</small></div>`;
  }
  else{const command=E.waitCommand(u,dest);pre.textContent=(s.map.base&&E.dist(u,s.map.base)===0&&E.dist(dest,u)>0?'本陣から離れます ／ ':'')+(u.type==='bow'?'弓2マス・隣接不可 ／ ':u.type==='shooter'?'砲兵は移動せずP3砲撃 ／ ':u.skill==='heal'?'魔術師系は移動せずP3治療 ／ ':'')+(!E.canNormalAttack(u)&&E.dist(dest,u)>0?'移動待機：このターンP3なし':command&&!u.spend?'待機：弾薬温存・P3なし':command==='heal'?'待機：P3回復・P2反撃なし':command==='support'?'待機：P3攻撃・P2反撃なし':u.maxCharges&&u.charges<=0&&E.dist(dest,u)===0?'待機：弾薬0・P3なし':'待機：P3なし');}
  root.append(pre);
@@ -217,19 +233,19 @@ function panel(){
   // Issue #96: specialists (healing mages, artillery) never show an Attack they cannot use.
   const attack=E.canNormalAttack(u)?button('攻撃',()=>commit('attack'),'attack primary'):null;if(attack){attack.id='attackOrder';attack.disabled=!target||!!view.dragging;attack.setAttribute('aria-label','攻撃');}
   const preparing=E.waitCommand(u,dest);
-  const wait=button(preparing?'待機\n無反撃':'待機',()=>commit('wait'),'primary');wait.title=preparing?'その場で待機：P3準備・P2反撃なし':'通常待機：P3なし';wait.setAttribute('aria-label',wait.title);wait.id='waitOrder';wait.disabled=!!view.dragging;if(attack)row.append(attack);row.append(wait);if(s.map.camp&&E.dist(u,s.map.camp)<=1)row.append(button('帰還',()=>{const result=E.returnToReserve(s,u.id);if(result.ok){pendingUndo=null;lastNotice={title:'帰還',text:`${u.name}は予備隊に戻りました`};resetSelection();save();refresh();}},'subtle'));row.append(button('戻る',cancelDraft,'subtle'));
-  if(targets.length>1){const cycle=button('対象 ↻',()=>{const i=targets.findIndex(t=>t.id===view.target);view.target=targets[(i+1)%targets.length].id;view.attackError=null;sound.play('cursor');refresh();},'subtle');cycle.id='targetCycle';cycle.setAttribute('aria-label','次の攻撃対象');row.append(cycle);}
+  const wait=button(preparing?'待機\n無反撃':'待機',()=>commit('wait'),target?'subtle':'primary');wait.title=preparing?'その場で待機：P3準備・P2反撃なし':'通常待機：P3なし';wait.setAttribute('aria-label',wait.title);wait.id='waitOrder';wait.disabled=!!view.dragging;if(attack)row.append(attack);row.append(wait);if(s.map.camp&&E.dist(u,s.map.camp)<=1)row.append(button('帰還',()=>{const result=E.returnToReserve(s,u.id);if(result.ok){pendingUndo=null;lastNotice={title:'帰還',text:`${u.name}は予備隊に戻りました`};resetSelection();save();refresh();}},'subtle'));row.append(button('戻る',cancelDraft,'subtle'));
+  if(targets.length>1){const cycle=button('対象 ↻',()=>{const i=targets.findIndex(t=>t.id===view.target);view.target=targets[(i+1)%targets.length].id;view.attackError=null;sound.play('target');refresh();},'subtle');cycle.id='targetCycle';cycle.setAttribute('aria-label','次の攻撃対象');row.append(cycle);}
  }else row.append(button('解除',()=>{resetSelection();refresh();},'subtle'));
  row.append(button('詳細',()=>unitDetails(u),'subtle'));row.style.setProperty('--choices',row.childElementCount);root.append(row);
 }
 function renderReport(root=$('orders')){
  root.className='battle-report';root.hidden=false;$('commandHint').hidden=true;
- const title=lastNotice?.title||battleCard?.title||'行動中';
+ const title=lastNotice?.title&&battleCard?lastNotice.title+' · 直前の戦闘':lastNotice?.title||battleCard?.title||'行動中';
  let body=lastNotice?.text?`<div class="report-note">${escapeHTML(lastNotice.text)}</div>`:'';
- if(battleCard)body=`<div class="combatants">${battleCard.units.map(u=>`<div class="combatant ${u.team}"><strong>${u.team==='ally'?'味方':'敵'} · ${escapeHTML(u.name)}</strong><div class="hp-track ${u.team}" aria-hidden="true"><i style="width:${Math.max(0,u.hp/u.maxHp*100)}%"></i></div><span>HP ${u.startHp} → <b>${u.hp}</b>${u.hp===0?` · ${u.team==='enemy'?'撃破':'離脱'}`:''}</span></div>`).join('')}</div>`;
-  const tail=lastNotice?.tail||battleCard?.cue||(locked?'戦闘を表示中':'続けて部隊を選択できます');
+ if(battleCard)body=`<div class="combatants">${battleCard.units.map(u=>`<div class="combatant ${u.team}${locked&&u.id===battleCard.receiver?' receiving '+battleCard.effect:''}"><strong>${u.team==='ally'?'味方':'敵'} · ${escapeHTML(u.name)}</strong><div class="hp-track ${u.team}" aria-hidden="true"><i style="width:${Math.max(0,u.hp/u.maxHp*100)}%"></i></div><span>HP ${u.startHp} → <b>${u.hp}</b>${u.hp===0?` · ${u.team==='enemy'?'撃破':'離脱'}`:''}</span></div>`).join('')}</div>`;
+  const tail=lastNotice?.tail||battleCard?.cue||(locked?'戦闘を表示中':nextAction());
   root.innerHTML=`<div class="report-title" role="status">${escapeHTML(title)}</div>${body}<div class="report-tail"><span class="report-tail-text" role="status">${escapeHTML(tail)}</span></div>`;
- if(!locked&&s.status==='playing'&&s.phase===1){const b=button(`出撃可 ${E.canDeploy(s)?E.deploymentLimit(s)-s.deployedThisTurn:0}隊 / 予備${E.reserves(s).length}隊`,openDeployment,'report-sortie subtle');b.disabled=!E.canDeploy(s);root.querySelector('.report-tail').append(b);}
+ if(!locked&&s.status==='playing'&&s.phase===1){root.querySelector('.report-tail').append(sortieButton('report-sortie'));}
 }
 function presentCombat(before,after,event,stage){
  const actor=before.units.find(u=>u.id===event.actor),target=before.units.find(u=>u.id===event.target);
@@ -237,6 +253,8 @@ function presentCombat(before,after,event,stage){
  if(stage==='windup'&&(!event.counter||!battleCard||!participants.every(u=>battleCard.units.some(a=>a.id===u.id))))battleCard={units:participants.map(u=>({id:u.id,name:u.name,team:u.team,maxHp:u.maxHp,startHp:u.hp,hp:u.hp}))};
  if(!battleCard)return;
  const label=event.kind==='heal'?'回復':event.counter?'反撃':!actor?'砲撃':s.phase===3?'待機攻撃':actor.team==='enemy'?'敵の攻撃':'攻撃';
+ battleCard.receiver=event.target;
+ battleCard.effect=stage==='windup'?'aim':event.kind==='heal'?'recover':'hit';
  battleCard.title=`${label}${stage==='impact'?` ${event.kind==='heal'?'+':'−'}${event.amount}`:''} · ${actor?.name||'城砲'} → ${target?.name||''}`;
  for(const u of battleCard.units)u.hp=after.units.find(a=>a.id===u.id)?.hp??u.hp;
  // The "impact" callback may already reflect the last shard's HP.
@@ -262,13 +280,14 @@ function openDraft(){
 // It only appears in the first three turns and only names the next useful gesture.
 function openingHint(){
  const allies=E.alive(s,'ally');
+ if(!view.sortieAvailable&&!allies.some(u=>!u.acted))return nextAction();
  if(!allies.length)return '全員本城で待機中。城または「出撃可」をタップして部隊を選択。';
  if(s.map.id===0&&s.turn<=3){
   const ready=allies.filter(u=>!u.acted),specialist=u=>u.type==='shooter'||u.skill==='heal';
   if(ready.some(u=>!specialist(u)))return '部隊から敵へスライド → 予測を確認して「攻撃」。';
   if(ready.some(specialist))return '砲兵・魔術師は動かずに待機すると、P3で支援。';
  }
- return '部隊を動かすか、本城から追加出撃。';
+ return nextAction();
 }
 function supportControls(root,u){const targets=E.supportTargets(s,u);const p=document.createElement('p');p.className='hint';p.textContent=`P3の現時点候補：${targets.length?targets.map(t=>u.skill==='heal'?`${t.name}＋${E.healAmount(s,u,t)}`:t.name).join('、'):'なし'}。敵移動・被害後に再判定。${u.type==='shooter'?'射程内の敵1隊。距離3は威力1':u.skill==='support'?'指定→撃破可能→攻撃力順':'隣接味方1隊を2回復'}。対象なしは消費0。`;root.append(p);
  root.append(button(u.spend?'消費許可：ON':'消費許可：温存',()=>{if(locked)return;pendingUndo=null;u.spend=!u.spend;save();refresh();unitDetails(u);}));
@@ -285,7 +304,7 @@ async function commit(action){
  pendingUndo=null;battleCard=null;lastNotice={title:`${u.name} · ${action==='attack'?'攻撃':'待機'}`,text:'移動を表示中',tail:'確定済み'};
  locked=true;resetSelection();refresh();sound.play('confirm');save(resolved);
  try{await playback.play(frames);}catch(error){console.error('Presentation skipped',error);}
- finally{s=resolved;playback.clear();locked=false;pendingUndo=undoCandidate;if(!battleCard){const moved=E.dist(u,resolved.units.find(a=>a.id===u.id))>0,command=resolved.units.find(a=>a.id===u.id)?.command;lastNotice={title:`${u.name} · ${moved?'移動待機':'待機'}`,text:command?`P3${command==='heal'?'隣接回復':'攻撃'}を準備 · P2反撃なし`:'通常待機 · P3なし',tail:'続けて部隊を選択できます'};}$('phaseFlash').classList.remove('visible');save();refresh();vp.focus({preventScroll:true});}
+ finally{s=resolved;playback.clear();locked=false;pendingUndo=undoCandidate;if(!battleCard){const moved=E.dist(u,resolved.units.find(a=>a.id===u.id))>0,command=resolved.units.find(a=>a.id===u.id)?.command;lastNotice={title:`${u.name} · ${moved?'移動待機':'待機'}`,text:command?`P3${command==='heal'?'隣接回復':'攻撃'}を準備 · P2反撃なし`:'通常待機 · P3なし',tail:''};}$('phaseFlash').classList.remove('visible');save();refresh();vp.focus({preventScroll:true});}
 }
 function undoMove(){
  if(locked||view.dragging||!pendingUndo||s.status!=='playing'||s.phase!==1)return;
@@ -300,7 +319,7 @@ function mapPoint(clientX,clientY){const r=canvas.getBoundingClientRect(),point=
 function draftMove(u,p,anchor=null,paint=true){
  const draft=slideDraft(s,u,p,anchor?.dest||view.dest||u,{preserve:!!anchor,route:anchor?.route});view.invalid=!draft;if(!draft)return false;
  const changed=E.key(draft.dest)!==E.key(view.dest||u)||draft.target!==view.target;
- Object.assign(view,draft,{cursor:{...p},action:null});if(changed)sound.play('cursor');if(paint)placeOrders();return true;
+ Object.assign(view,draft,{cursor:{...p},action:null});if(changed)sound.play(draft.target&&!draft.attackError?'target':'cursor');if(paint)placeOrders();return true;
 }
 function mapTap(clientX,clientY){
  if(locked||s.status!=='playing'||$('modal').open)return;
@@ -311,7 +330,7 @@ function mapTap(clientX,clientY){
 }
 function beginMapGesture(clientX,clientY){
  if(locked||s.status!=='playing'||$('modal').open)return {pan:true};
- const p=mapPoint(clientX,clientY),sortieOrigin=!!view.sortie&&!!s.map.camp&&E.dist(p,s.map.camp)===0,pressed=sortieOrigin?null:E.at(s,p);if(!sortieOrigin&&s.map.camp&&E.dist(p,s.map.camp)===0&&(!pressed||view.selected===pressed.id))return {pan:true,tap:()=>setTimeout(openDeployment,150)};
+ const p=mapPoint(clientX,clientY),sortieOrigin=!!view.sortie&&!!s.map.camp&&E.dist(p,s.map.camp)===0,pressed=sortieOrigin?null:E.at(s,p);if(!sortieOrigin&&s.map.camp&&E.dist(p,s.map.camp)===0&&(!pressed||view.selected===pressed.id))return {pan:true,tap:openDeployment};
  const before=structuredClone(view);let u=selected();
  const ready=u?.team==='ally'&&!u.acted,same=ready&&pressed?.id===u.id;
  const destinationPress=!!(ready&&!sortieOrigin&&!pressed&&E.routeTo(s,u,p).length);
@@ -399,7 +418,10 @@ function beginMapGesture(clientX,clientY){
   if(view.invalid||(destinationPress&&!existingArrow&&!view.target&&!view.attackError)){sound.play('cancel');restore();return;}
   // A clean drag starting at the castle confirms move+wait directly.
   // Enemy release opens a forecast above, including a legal sortie attack.
-  if(sortieOrigin&&view.sortie&&!view.target&&!view.attackError&&E.dist(view.dest,u)>0){commit('wait');return;}
+  if(sortieOrigin&&view.sortie&&!view.target&&!view.attackError&&E.dist(view.dest,u)>0){
+   if(E.key(point)!==E.key(view.dest)){restore();return;}
+   commit('wait');return;
+  }
   openDraft();
  };
  const tap=(x,y)=>{
@@ -473,16 +495,18 @@ async function runTurn(){if(locked||s.phase!==1||s.status!=='playing')return;
    if(s.status!=='playing')break;s.phase=phase;$('phaseFlash').textContent=label;$('phaseFlash').classList.add('visible');refresh();
    const frames=[],resolved=structuredClone(s);
    fn(resolved,(state,actor,event)=>{if(event&&event.kind!=='settled')frames.push({state:structuredClone(state),event});});
-   if(frames.length){sound.play('phase');await pause(fast?0:reduced()?60:140);}
+   if(frames.length){if(!fast)sound.play('phase',phase);await pause(fast?0:reduced()?60:140);}
    await playback.play(frames);s=resolved;playback.clear();draw();$('phaseFlash').classList.remove('visible');
   }
   const kills=s.metrics.deaths.filter(d=>d.turn===recovery.turn&&s.units.find(u=>u.id===d.id)?.team==='enemy').length,losses=s.metrics.deaths.filter(d=>d.turn===recovery.turn&&s.units.find(u=>u.id===d.id)?.team==='ally').length;
-  E.nextTurn(s);lastNotice={title:`T${recovery.turn}の結果`,text:'戦場の更新が完了しました',tail:`敵撃破 ${kills} · 味方離脱 ${losses} ／ 続けて部隊を選択`};save();
+  E.nextTurn(s);view.sortieAvailable=E.canDeploy(s);
+  if(!fast&&s.status==='playing')sound.play('phase',1);
+  lastNotice={title:`T${recovery.turn}の結果`,text:'戦場の更新が完了しました',tail:`敵撃破 ${kills} · 味方離脱 ${losses} ／ ${nextAction()}`};save();
  }catch(error){console.error('Turn failed',error);s=recovery;modal('<h2>進行を中断しました</h2><p>問題が起きたため、敵フェーズ開始前の状態に戻しました。記録を確認してから再試行してください。</p>');}
  finally{playback.clear();locked=false;$('phaseFlash').classList.remove('visible');$('phaseFlash').textContent='';refresh();}
 }
 function requestStart(id,chain=false){
- if(s.metrics.commands===0&&s.turn===1&&s.status==='playing'){start(id,chain);return;}
+ if(s.metrics.commands===0&&s.turn===1&&s.status==='playing'&&!(campaign&&s.map.id>0)){start(id,chain);return;}
  modal('<h2>新しい戦闘を開始しますか？</h2><p>現在の戦闘と連戦の進行は、新しい戦闘に置き換わります。</p><div id="newBattleConfirm"></div>');$('newBattleConfirm').append(button('新しい戦闘を開始',()=>start(id,chain),'primary wide'));
 }
 // Issue #43: the campaign's war record, finished chapters plus the one just won.
@@ -527,17 +551,21 @@ function openDeployment(){
  resetSelection();refresh();
  releaseReserveInput?.();releaseReserveInput=null;
  const r=E.reserves(s),allowed=E.canDeploy(s);
- modal(`<h2>本城から出撃</h2><p>予備 ${r.length}隊／戦場 ${E.alive(s,'ally').length}/${RULES.maxDeployed}隊。このターン残り ${Math.max(0,E.deploymentLimit(s)-s.deployedThisTurn)}隊（初ターン2隊／以後1隊）。アイコンを選び城からスライドして出撃先を決定します。行動を確定するまで出撃枠は消費しません。</p><div id="deploymentList"></div>`);
+ const field=E.alive(s,'ally').length;
+ const slots=Math.max(0,E.deploymentLimit(s)-s.deployedThisTurn);
+ const instruction=directSortie?'部隊を戦場へスライド、またはタップして城から移動。':'部隊を選び、本城から出撃先へスライド。';
+ modal(`<h2>本城から出撃</h2><div class="sortie-quota"><b>今ターン 残り${slots}隊</b><span>戦場 ${field}/${RULES.maxDeployed}隊</span><span>予備 ${r.length}隊</span></div><p>${allowed?instruction:''}初ターン2隊、以後1隊。命令確定で枠を消費。</p><div id="deploymentList"></div>`);
  const root=$('deploymentList');
- if(directSortie){const hint=document.createElement('p');hint.className='hint';hint.textContent='アイコンからそのまま戦場へスライド。タップしてから城をなぞる操作も使えます。';root.before(hint);releaseReserveInput=bindReserveInput(root,vp,beginReserveGesture);}
+ if(directSortie&&allowed)releaseReserveInput=bindReserveInput(root,vp,beginReserveGesture);
  if(!r.length){root.textContent='予備部隊はいません。';return;}
  if(!allowed){root.textContent='出撃上限、または本城周辺の空きがありません。';return;}
  for(const u of r){
   const row=button('',()=>selectSortie(u),'wide sortie-choice');
   if(directSortie){row.dataset.reserveId=u.id;row.classList.add('direct-sortie');}
-  const symbol=document.createElement('span');symbol.className='sortie-choice-icon';symbol.textContent=u.glyph;
-  const caption=document.createElement('span');caption.className='sortie-choice-copy';caption.textContent=`${u.name} ／ ${u.label}　HP${u.hp}${u.maxCharges?' ・弾薬'+u.charges:''}`;
-  row.append(symbol,caption);root.append(row);
+  const name=document.createElement('strong'),role=document.createElement('span'),stats=document.createElement('span');
+  name.textContent=u.name;role.textContent=u.label;
+  stats.className='sortie-stats';stats.textContent=`HP${u.hp}${u.maxCharges?' · 弾薬'+u.charges:''}`;
+  row.append(unitPortrait(u,view.sampleTheme),name,role,stats);root.append(row);
  }
 }
 function promotionMenu(){
@@ -566,14 +594,16 @@ function addTrialControls(root,compare=false){
   section.append(row);
   if(view.polygonError){const status=document.createElement('p');status.className='hint';status.setAttribute('role','status');status.textContent='3Dを利用できないため2D表示中です。戦況は維持しています。3Dの再選択で再試行できます。';section.append(status);}
  }
- const moveMode=button(directMove?'移動操作：離すと移動・長押しで待機（試作A）':'移動操作：従来（0.2秒保持で移動）',()=>{
+ function updateDirectMove(){moveMode.textContent=directMove?'移動操作：離すと移動・長押しで待機（試作A）':'移動操作：従来（0.2秒保持で移動）';moveMode.setAttribute('aria-pressed',String(directMove));}
+ const moveMode=button('',()=>{
   directMove=!directMove;try{localStorage.setItem('field-command-direct-move',String(directMove));}catch{}
-  showMenu();
- },'wide subtle');moveMode.id='directMoveToggle';moveMode.setAttribute('aria-pressed',String(directMove));section.append(moveMode);
- const mode=button(directSortie?'出撃操作：アイコンから直接スライド':'出撃操作：従来のタップ→城からスライド',()=>{
+  updateDirectMove();
+ },'wide subtle');moveMode.id='directMoveToggle';updateDirectMove();section.append(moveMode);
+ function updateDirectSortie(){mode.textContent=directSortie?'出撃操作：アイコンから直接スライド':'出撃操作：従来のタップ→城からスライド';mode.setAttribute('aria-pressed',String(directSortie));}
+ const mode=button('',()=>{
   directSortie=!directSortie;try{localStorage.setItem('field-command-direct-sortie',String(directSortie));}catch{}
-  showMenu();
- },'wide subtle');mode.id='directSortieToggle';mode.setAttribute('aria-pressed',String(directSortie));section.append(mode);
+  updateDirectSortie();
+ },'wide subtle');mode.id='directSortieToggle';updateDirectSortie();section.append(mode);
  const lab=button('戦術実験室：攻撃・重装・P3を比べる',()=>openTacticalLab({modal,button,sound,isFast:()=>fast,isReduced:reduced,theme:view.sampleTheme,hitProfile:()=>trialHit}),'wide');lab.id='openTacticalLab';section.append(lab);
  root.append(section);
 }
@@ -624,7 +654,8 @@ function showMenu(){if(locked)return;
   controls.append(button('本編へ戻る（保存済みの続き）',()=>{location.assign('./');},'primary wide'));
   return;
  }
- modal(`<h2>戦場を選ぶ</h2><section aria-labelledby="campaignHeading"><h3 id="campaignHeading">本編：3章の連戦</h3><div id="campaignStart"></div><p class="hint">部隊と戦果を次章へ引き継ぎます。進行はこの端末に自動保存されます。</p></section><h3>単体の戦場を試す</h3><div id="maps"></div><details id="soundRoomDetails"><summary>♪ サウンドルーム（全${MUSIC_LIBRARY.length*2}曲）</summary><p class="hint">BGMがOFFでも試聴できます。曲を切り替えると短く音が切れ、選んだ曲が頭から流れます。戦場へ戻ると試聴を終了し、元のBGM設定へ戻ります。</p><p class="hint">曲ごとの固定番号です。例：『マップ03・味方 No.37／敵 No.42』と指定できます。番号は今後追加しても変更しません。</p><div id="soundRoomMapAssignments" class="sound-room-map-assignments"></div><div id="soundRoomList"></div><p id="soundRoomNow" role="status" aria-live="polite">曲を選んでください。</p><div class="action-row"><button id="soundRoomStop">試聴を停止</button></div></details><details id="settingsDetails"><summary>難易度・補給の設定</summary><div class="settings"><label>離脱の扱い<select id="mode"><option value="classic">クラシック（永久離脱）</option><option value="casual">カジュアル（次章復帰）</option></select></label><label>敵の攻撃<select id="difficulty"><option value="-1">練習 −1</option><option value="0">標準 ±0</option><option value="1">挑戦 ＋1</option></select></label></div><p class="hint">次に開始する戦闘へ適用。現在の戦闘には影響しません。</p></details><details><summary>遊び方・勝敗と4フェーズ</summary><p>部隊を選んで、攻撃できない空きマスをタップすると移動して待機します。攻撃できる移動先は押したまま敵へスライドして対象を選びます。敵を選ばず離すと元に戻り、部隊自身や移動できないマスのタップでも選択を取り消せます。青い部隊を押したままスライドすると、指に合わせて経路の矢印が伸びます。離すと「攻撃・待機・戻る」。そのまま敵マスまで滑らせれば移動先を保って対象選択。攻撃／待機を一度押すと実行し、戻るは消費せず取消。射程内に複数の敵がいる場合は↻で切替。その場なら部隊をタップするだけ。何もない場所や青範囲外からのドラッグは地図移動、指を地図端へ寄せると追ってスクロールします。地図内の長押しではブラウザのメニューを開きません。</p><p>Ⅰ 味方行動 → Ⅱ 敵軍 → Ⅲ 味方の待機支援 → Ⅳ 予告イベント。通常兵種は射程が合えば反撃できます。砲兵・魔術師系はP1攻撃とP2反撃はできず、動かず待機した時だけⅢで砲撃・治療します。</p><p>HPは全員6。下級職は基本威力2、上級近接職は3、上級重装の軽減2（最低ダメージ1）。通常兵種の待機はP3効果なし。砲兵は静止待機でP3に敵1隊を砲撃、魔術師系は隣接味方1隊を2回復。P3専門兵の弾薬は最大2、効果があったときだけ1消費。本城から1マス以内でターンごとに1補給。弾薬0では通常待機。弓は射程2、シューターは射程3で威力1。</p><p>北城に入れば勝利。本陣があるマップは敵に入られると敗北。砲撃は予告の赤枠に固定${RULES.barrageDamage}、次のⅠで退避できます。増援は到着した次ターンから行動。出現地点の占有で到着を止められます。</p><p>森は移動コスト2。地形によるダメージ軽減はなし。重装兵の固有軽減のみ適用（最低1）。</p></details><details><summary>このゲーム・検証記録</summary><p>${escapeHTML(DISPLAY_NAME.about)} v${RELEASE}。オリジナルの戦術試作。命中100%、必殺なし。データは data.js、数値は config.js、戦闘は engine.js。戦闘記録から検証JSONを持ち出せます。</p><p>保存はこの端末内のみ。v0.8のHP6化はルール変更のため、旧戦闘データからの自動復元をしません。新規開始が必要です。</p><p><a href="https://github.com/hane-san/SRPG-01-FEstyle" target="_blank" rel="noopener">GitHubでソースを開く</a> · <a href="docs/balance.md" target="_blank">仕様とバランス検討</a></p></details><details><summary>操作と表示速度</summary><p>戦場をクリックしてキー操作：矢印でカーソル・移動先、Enterでメニュー、Aで攻撃を実行、Wで待機を実行、Escで取消、Nで次の未行動部隊。Tabでボタンを選んでEnterでも操作できます。効果音は上の「SE」で切替。最初のタップ後に鳴り、設定はこの端末に保存します。</p><div id="speedControl"></div><div id="thumbControl" class="thumb-control"></div><p class="hint">親指配置は「表示」ボタン群と移動の取り消しを左右入れ替えます。マップや命令欄は動かしません。</p></details><details id="audioDetails"><summary>音楽・効果音</summary><p>各戦場に味方用／敵・支援・戦場更新用のオリジナル曲。BGMは初期OFF、効果音は初期ON。音楽と効果音は別々に切り替えられます。</p><div id="musicControl"></div><label>BGM音量<input id="musicVolume" aria-label="BGM音量" type="range" min="0" max="100" step="1"></label><p id="musicTrack"></p></details><div id="utility" class="action-row"></div>`);
+ modal(`<div class="frontier">${frontier}<h2>${escapeHTML(DISPLAY_NAME.shortName)}<small>${escapeHTML(DISPLAY_NAME.title.split(' — ')[1]||'')}</small></h2></div><section aria-labelledby="campaignHeading"><h3 id="campaignHeading">本編：3章の連戦</h3><div id="campaignStart"></div><p class="hint">部隊と戦果を次章へ引き継ぎます。進行はこの端末に自動保存されます。</p></section><nav id="menuLinks" aria-label="設定と遊び方"></nav><h3>単体の戦場を試す</h3><div id="maps"></div><details id="soundRoomDetails"><summary>♪ サウンドルーム（全${MUSIC_LIBRARY.length*2}曲）</summary><p class="hint">BGMがOFFでも試聴できます。曲を切り替えると短く音が切れ、選んだ曲が頭から流れます。戦場へ戻ると試聴を終了し、元のBGM設定へ戻ります。</p><p class="hint">曲ごとの固定番号です。例：『マップ03・味方 No.37／敵 No.42』と指定できます。番号は今後追加しても変更しません。</p><div id="soundRoomMapAssignments" class="sound-room-map-assignments"></div><div id="soundRoomList"></div><p id="soundRoomNow" role="status" aria-live="polite">曲を選んでください。</p><div class="action-row"><button id="soundRoomStop">試聴を停止</button></div></details><details id="settingsDetails"><summary>難易度・補給の設定</summary><div class="settings"><label>離脱の扱い<select id="mode"><option value="classic">クラシック（永久離脱）</option><option value="casual">カジュアル（次章復帰）</option></select></label><label>敵の攻撃<select id="difficulty"><option value="-1">練習 −1</option><option value="0">標準 ±0</option><option value="1">挑戦 ＋1</option></select></label></div><p class="hint">次に開始する戦闘へ適用。現在の戦闘には影響しません。</p></details><details id="helpDetails"><summary>遊び方・勝敗と4フェーズ</summary><p>部隊を選んで、攻撃できない空きマスをタップすると移動して待機します。攻撃できる移動先は押したまま敵へスライドして対象を選びます。敵を選ばず離すと元に戻り、部隊自身や移動できないマスのタップでも選択を取り消せます。青い部隊を押したままスライドすると、指に合わせて経路の矢印が伸びます。離すと「攻撃・待機・戻る」。そのまま敵マスまで滑らせれば移動先を保って対象選択。攻撃／待機を一度押すと実行し、戻るは消費せず取消。射程内に複数の敵がいる場合は↻で切替。その場なら部隊をタップするだけ。何もない場所や青範囲外からのドラッグは地図移動、指を地図端へ寄せると追ってスクロールします。地図内の長押しではブラウザのメニューを開きません。</p><p>Ⅰ 味方行動 → Ⅱ 敵軍 → Ⅲ 味方の待機支援 → Ⅳ 予告イベント。通常兵種は射程が合えば反撃できます。砲兵・魔術師系はP1攻撃とP2反撃はできず、動かず待機した時だけⅢで砲撃・治療します。</p><p>HPは全員6。下級職は基本威力2、上級近接職は3、上級重装の軽減2（最低ダメージ1）。通常兵種の待機はP3効果なし。砲兵は静止待機でP3に敵1隊を砲撃、魔術師系は隣接味方1隊を2回復。P3専門兵の弾薬は最大2、効果があったときだけ1消費。本城から1マス以内でターンごとに1補給。弾薬0では通常待機。弓は射程2、シューターは射程3で威力1。</p><p>北城に入れば勝利。本陣があるマップは敵に入られると敗北。砲撃は予告の赤枠に固定${RULES.barrageDamage}、次のⅠで退避できます。増援は到着した次ターンから行動。出現地点の占有で到着を止められます。</p><p>森は移動コスト2。地形によるダメージ軽減はなし。重装兵の固有軽減のみ適用（最低1）。</p></details><details><summary>このゲーム・検証記録</summary><p>${escapeHTML(DISPLAY_NAME.about)} v${RELEASE}。オリジナルの戦術試作。命中100%、必殺なし。データは data.js、数値は config.js、戦闘は engine.js。戦闘記録から検証JSONを持ち出せます。</p><p>保存はこの端末内のみ。v0.8のHP6化はルール変更のため、旧戦闘データからの自動復元をしません。新規開始が必要です。</p><p><a href="https://github.com/hane-san/SRPG-01-FEstyle" target="_blank" rel="noopener">GitHubでソースを開く</a> · <a href="docs/balance.md" target="_blank">仕様とバランス検討</a></p></details><details id="inputDetails"><summary>操作と表示速度</summary><p>戦場をクリックしてキー操作：矢印でカーソル・移動先、Enterでメニュー、Aで攻撃を実行、Wで待機を実行、Escで取消、Nで次の未行動部隊。Tabでボタンを選んでEnterでも操作できます。効果音は上の「SE」で切替。最初のタップ後に鳴り、設定はこの端末に保存します。</p><div id="speedControl"></div><div id="thumbControl" class="thumb-control"></div><p class="hint">親指配置は「表示」ボタン群と移動の取り消しを左右入れ替えます。マップや命令欄は動かしません。</p></details><details id="audioDetails"><summary>音楽・効果音</summary><p>味方と敵のフェーズで曲が変わります。BGMと効果音は個別に切り替えられます。</p><div id="musicControl"></div><label>BGM音量<input id="musicVolume" aria-label="BGM音量" type="range" min="0" max="100" step="1"></label><p id="musicTrack"></p></details><div id="utility" class="action-row"></div>`);
+ addMenuLinks($('menuLinks'),button);
  const preview=document.createElement('section');
  preview.className='map-card sample-preview';
  preview.innerHTML='<strong>🛠 世界観の見た目試遊（本編に未反映）</strong><p>既存の戦術のまま01・04を工業幻想の画風で遊べます。別ページで起動し、本編セーブには触れません。</p>';
@@ -633,11 +664,18 @@ function showMenu(){if(locked)return;
  const styles=document.createElement('p');styles.className='hint';styles.textContent='試遊中のメニューで、現行／工業幻想／古典ファンタジーを即時比較できます。';preview.append(styles);
  $('maps').after(preview);
  addTrialControls(preview);
- const speedButton=button('',()=>{fast=!fast;try{localStorage.setItem('field-command-fast',String(fast));}catch{}updateSpeed();});function updateSpeed(){speedButton.textContent=fast?'進行速度：高速':'進行速度：通常（行動をゆっくり表示）';speedButton.setAttribute('aria-pressed',String(fast));}updateSpeed();$('speedControl').append(speedButton);
+ const speedButton=button('',()=>{fast=!fast;try{localStorage.setItem('field-command-fast',String(fast));}catch{}updateSpeed();});function updateSpeed(){document.documentElement.dataset.fast=String(fast);speedButton.textContent=fast?'進行速度：高速':'進行速度：通常（行動をゆっくり表示）';speedButton.setAttribute('aria-pressed',String(fast));}updateSpeed();$('speedControl').append(speedButton);
  const thumbButton=button('',()=>{thumb=thumb==='right'?'left':'right';try{localStorage.setItem('field-command-thumb-side',thumb);}catch{}applyThumb();updateThumb();},'subtle');
  thumbButton.id='thumbSideToggle';
  function updateThumb(){thumbButton.textContent=thumb==='left'?'親指配置：左（取り消し左下）':'親指配置：右（取り消し右下）';thumbButton.setAttribute('aria-pressed',String(thumb==='left')); }
  updateThumb();$('thumbControl').append(thumbButton);
+ const effects=button('',()=>{sound.toggle();syncEffects();refresh();});
+ effects.id='effectsToggle';
+ function syncEffects(){
+  effects.textContent=sound.enabled?'効果音：ON':'効果音：OFF';
+  effects.setAttribute('aria-pressed',String(sound.enabled));
+ }
+ syncEffects();$('musicControl').append(effects);
  const musicToggle=button('',()=>{music.setEnabled(!music.enabled);updateMusic();});musicToggle.id='musicToggle';$('musicControl').append(musicToggle);function updateMusic(){musicToggle.textContent=music.enabled?'BGM：ON':'BGM：OFF';musicToggle.setAttribute('aria-pressed',String(music.enabled));$('musicTrack').textContent=`現在の曲：No.${String(assignedTrackNumber(s.map.id,s.phase)).padStart(2,'0')} ${trackByNumber(assignedTrackNumber(s.map.id,s.phase)).title}`;}updateMusic();$('musicVolume').value=Math.round(music.volume*100);$('musicVolume').oninput=ev=>music.setVolume(Number(ev.target.value)/100);
  const assigned=$('soundRoomMapAssignments');
  for(const map of MAPS){
@@ -672,7 +710,7 @@ function showMenu(){if(locked)return;
  $('soundRoomStop').onclick=()=>{music.stopPreview();updateRoom();};updateRoom();
  $('mode').value=settings.mode;$('difficulty').value=String(settings.enemyAttack);
  function getSettings(){settings={mode:$('mode').value,enemyAttack:Number($('difficulty').value)};}
- for(const m of MAPS){const card=document.createElement('div');card.className='map-card'+(s.map.id===m.id?' active':'');card.innerHTML=`<div><strong>${m.title}</strong><small>${m.subtitle}</small></div>`;card.append(button('開始',()=>{getSettings();requestStart(m.id);}));$('maps').append(card);}
+ for(const m of MAPS){const card=document.createElement('div');card.className='map-card'+(s.map.id===m.id?' active':'');card.innerHTML=`<div><strong>${m.title}</strong><small>${m.subtitle}</small></div>`;card.prepend(mapThumbnail(m));card.append(button('開始',()=>{getSettings();requestStart(m.id);}));$('maps').append(card);}
  const hasProgress=!!stored||campaign||s.turn>1||s.metrics.commands>0||s.deployedThisTurn>0||s.status!=='playing';
  if(hasProgress){
   const resume=button(`続きから：${campaign?`第${s.map.id+1}章`:s.map.title} · T${s.turn}`,close,'primary wide');resume.id='continueBattle';$('campaignStart').append(resume);
