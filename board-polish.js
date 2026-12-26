@@ -10,6 +10,7 @@ function campReady(view){return view.sortieAvailable===true;}
 export function hasBoardMotion(s,view){
  if(!isDefault(view)||s.status!=='playing')return false;
  const b=bounds(s,view),inside=p=>p&&p.x>=b.x0&&p.x<b.x1&&p.y>=b.y0&&p.y<b.y1;
+ if(s.map.theme==='frost')return true;
  if(inside(chosen(s,view))||(campReady(view)&&inside(s.map.camp)))return true;
  for(let y=b.y0;y<b.y1;y++)for(let x=b.x0;x<b.x1;x++)if(s.map.tiles[y][x]==='~'&&(x*7+y*11)%5===0)return true;
  return false;
@@ -18,6 +19,14 @@ export function paintBoardMotion(c,s,view,time){
  if(!isDefault(view)||!Number.isFinite(time)||s.status!=='playing')return;
  const b=bounds(s,view),phase=time/1000;
  c.save();
+ // Snow travels within the same bounded, reduced-motion-aware ambient pass.
+ if(s.map.theme==='frost'){
+  c.fillStyle='#fff';c.globalAlpha=.74;
+  for(let i=0;i<42;i++){
+   const x=(i*53+phase*9)% (s.map.w*32),y=(i*29+phase*23)%(s.map.h*32);
+   c.fillRect(Math.floor(x),Math.floor(y),2,2);
+  }
+ }
  // At most one short glint in every fifth visible water cell, without a random stream.
  for(let y=b.y0;y<b.y1;y++)for(let x=b.x0;x<b.x1;x++){
   if(s.map.tiles[y][x]!=='~'||(x*7+y*11)%5)continue;

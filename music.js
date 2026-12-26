@@ -1327,7 +1327,11 @@ export const MAP_TRACK_NUMBERS=Object.freeze([
  {ally:5,hostile:6},  // 03 灰城の砲火
  {ally:7,hostile:8},  // 04 長河の三橋
  {ally:9,hostile:10}, // 05 森壁の回廊
- {ally:11,hostile:12} // 06 暁の城塞線
+ {ally:11,hostile:12}, // 06 暁の城塞線
+ {ally:13,hostile:14}, // 07 潮風の港
+ {ally:21,hostile:22}, // 08 陽炎の峡谷
+ {ally:19,hostile:20}, // 09 雪灯りの砦
+ {ally:27,hostile:28}  // 10 宵の水都
 ]);
 // Change only this assignment table when the producer picks a numbered track.
 // Odd numbers are the first (ally) candidate; even numbers are the second.
