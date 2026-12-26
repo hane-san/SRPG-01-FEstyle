@@ -2,7 +2,7 @@
 import * as E from '../engine.js';
 import {RELEASE} from '../config.js';
 import {writeFileSync} from 'node:fs';
-import {unit} from '../data.js';
+import {unit,MAPS} from '../data.js';
 import {createTacticalObserver} from './tactical-observer.mjs';
 // The class names are now unified, but pinned *historical policy* comparisons
 // must still treat the existing named healer slots as their former roles.
@@ -40,19 +40,23 @@ export function play(mapId,policy='advance',opts={},maxTurns=35,lost=[],initialM
    // crossing. Both rivers must actually be crossed on that side.
    if(mapId===3&&['west','central','east'].includes(policy)&&u.y>=12)goal={x:{west:2,central:6,east:10}[policy],y:u.y>=25?24:11};
    if(mapId===0&&['west','central'].includes(policy)&&u.y>=10)goal={x:policy==='west'?3:6,y:9};
+   if(mapId===6&&['west','east'].includes(policy)&&u.y>=5)goal={x:policy==='west'?3:9,y:4};
+   if(mapId===7&&['west','east'].includes(policy)&&u.y>=6)goal={x:policy==='west'?2:11,y:5};
    if(policy==='detour'&&s.turn===2&&!sortie)goal={x:1,y:s.map.camp.y};
    if(policy==='base'&&u.type==='shield')goal=s.map.base||s.map.camp;
    if(policy==='east'&&mapId===1&&['horse','sword'].includes(u.type)&&u.y>3)goal={x:13,y:Math.max(2,u.y-5)};
    // Map 03 east-bridge rush: every non-medical unit takes the eastern road and bridge, then turns to the castle.
    if(policy==='east'&&mapId===2&&!oldPolicyHealer(u)&&u.y>3)goal={x:10,y:Math.max(2,u.y-5)};
    if(policy==='east'&&mapId===4&&u.y>3&&!oldPolicyHealer(u))goal={x:11,y:Math.max(2,u.y-5)};
-   if(policy==='south'&&[1,5].includes(mapId)&&s.map.south&&!s.southTaken)goal=s.map.south;
+   if(policy==='south'&&s.map.south&&!s.southTaken)goal=s.map.south;
    if(policy!=='offense'&&mapId===1&&(['shield','bow'].includes(u.type)||oldPolicyHealer(u))){
     const attackers=E.alive(s,'enemy').filter(e=>e.y>17);if(attackers.length)goal=s.map.base;
    }
    if(oldPolicyHealer(u)){const wounded=E.alive(s,'ally').filter(a=>a.id!==u.id).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp);goal=wounded[0]||goal;if(wounded.every(a=>a.hp===a.maxHp))goal=E.alive(s,'ally').filter(a=>!oldPolicyHealer(a)).sort((a,b)=>a.y-b.y)[0]||goal;}
    const field=E.distanceField(s,goal,u.team);let pos=E.reachable(s,u);
    if(mapId===0&&['west','central'].includes(policy)&&u.y>=10)pos=pos.filter(p=>E.routeTo(s,u,p).every(c=>![10,11].includes(c.y)||(policy==='west'?c.x<=3:[5,6].includes(c.x))));
+   if(mapId===6&&['west','east'].includes(policy))pos=pos.filter(p=>E.routeTo(s,u,p).every(c=>![3,4,7].includes(c.y)||(policy==='west'?c.x<6:c.x>7)));
+   if(mapId===7&&['west','east'].includes(policy))pos=pos.filter(p=>E.routeTo(s,u,p).every(c=>c.y!==6||(policy==='west'?c.x<5:c.x>8)));
    // Heavy rain: units already on the board hold still, so P3 specialists stay armed.
    if(policy==='rain'&&!sortie&&E.weatherAt(s)==='heavy')pos=pos.filter(p=>E.dist(p,u)===0);
    if(mapId===3&&['west','central','east'].includes(policy))pos=pos.filter(p=>E.routeTo(s,u,p).every(c=>![12,13,25,26].includes(c.y)||({west:c.x<=3,central:c.x>=5&&c.x<=7,east:c.x>=9})[policy]));
@@ -77,5 +81,5 @@ export function play(mapId,policy='advance',opts={},maxTurns=35,lost=[],initialM
  const result={map:mapId+1,policy,healing:s.settings.healing,status:s.status==='playing'?'timeout':s.status,turn:s.turn,alive:E.alive(s,'ally').length,southTaken:s.southTaken,reachedEast,firstCombatTurn,combatTurns:combatTurns.size,hits,heals,movementSteps,...s.metrics};
  result.tactical=telemetry.summary(s);return {s,result,trace:telemetry.turns};
 }
-if(process.argv[1]?.endsWith('simulate.mjs')){const results=[];for(const id of [0,1,2,3,4,5])for(const policy of ['advance','cautious','hold',...(id===0?['pause','fast']:[]),...(id===1?['east','south','garrison']:[]),...(id===2?['fast','east']:[]),...(id===3?['fast','west','central','east']:[]),...([1,5].includes(id)?['base','offense']:[]),...(id===4?['fast','rain','east']:[]),...(id===5?['fast','south','line']:[])]){const {result}=play(id,policy);results.push(result);console.log(JSON.stringify(result));}if(process.argv.includes('--save'))writeFileSync(`docs/simulation-results-${RELEASE}.json`,JSON.stringify(results,null,2)+'\n');}
+if(process.argv[1]?.endsWith('simulate.mjs')){const results=[];for(const {id,expedition} of MAPS)for(const policy of ['advance','cautious','hold',...(id===0?['pause','fast']:[]),...(id===1?['east','south','garrison']:[]),...(id===2?['fast','east']:[]),...(id===3?['fast','west','central','east']:[]),...([1,5].includes(id)?['base','offense']:[]),...(id===4?['fast','rain','east']:[]),...(id===5?['fast','south','line']:[]),...(expedition?['fast','line']:[]),...([6,7].includes(id)?['east','west']:[]),...(id===8?['south','base']:[]),...(id===9?['rain']:[])]){const {result}=play(id,policy);results.push(result);console.log(JSON.stringify(result));}if(process.argv.includes('--save'))writeFileSync(`docs/simulation-results-${RELEASE}.json`,JSON.stringify(results,null,2)+'\n');}
 

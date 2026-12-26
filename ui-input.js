@@ -20,6 +20,9 @@ function preventNativeFlick(e){
 // This prevents Safari/Chrome from claiming a slide before selection is established.
 export function bindMapInput(viewport,onTap,begin=()=>({pan:true})){
  viewport.addEventListener('touchmove',preventNativeFlick,{passive:false});
+ // pointerup may open the roster underneath the finger. Suppress the synthetic
+ // touch click there, without delaying or swallowing the next deliberate tap.
+ viewport.addEventListener('touchend',preventNativeFlick,{passive:false});
  const g=createGesture(),ids=new Set();let active=null,blocked=false,edgeFrame=null;
  const stopEdge=()=>{if(edgeFrame!==null)cancelAnimationFrame(edgeFrame);edgeFrame=null;};
  const cancel=()=>{stopEdge();active?.interaction.cancel?.();active=null;};

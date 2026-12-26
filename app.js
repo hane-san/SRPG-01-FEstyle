@@ -1,5 +1,7 @@
-import {hasBoardMotion} from './board-polish.js?v=default2d117';
-import {openTacticalLab} from './tactical-lab.js?v=trial90-mixed107-polygon109-figure111-half113-default2d117';
+import {landscape} from './expedition-scenes.js';
+import {distinction} from './expeditions.js';
+import {hasBoardMotion} from './board-polish.js?v=default2d117-exp127';
+import {openTacticalLab} from './tactical-lab.js?v=trial90-mixed107-polygon109-figure111-half113-default2d117-exp127';
 import {polygonTheme,polygonStats,polygonContext,releasePolygon,pickPolygon} from './polygon-renderer.js?v=polygon109-figure111-half113';
 import {screenToCell} from './polygon-space.js?v=polygon109-figure111';
 import {AI_PROFILES,HIT_PROFILES,DEFAULT_HIT,lowHpPulse,mixedRole,roleNote} from './trial-profiles.js?v=mixed107-figure111-half113';
@@ -8,15 +10,15 @@ import {hudSignals,routeIntent} from './ui-hud.js?v=0.8.0-hud50';
 import {openGemDemo} from './gem-demo.js?v=0.8.0-gems28-figure111-half113';
 import {appendChapter,chronicleLines} from './chronicle.js?v=0.8.0-war43';
 import {RELEASE,SKILLS,PROMOTIONS,RULES,CLASS_ROLES} from './config.js?v=0.8.0-p3-26-sortie29-classes68';
-import {MAPS} from './data.js?v=0.8.0-issue17-p3-26-sortie29-map38-m02-war43-m02gate57-m04bridge58-m03guard59-m06phase63-m04cross66-m05rain61-garrison23-classes68-balance72';
-import * as E from './engine.js?v=0.8.0-issue17-p3-26-sortie29-map38-m02-war43-m02gate57-m04bridge58-m03guard59-m06phase63-m04cross66-m05rain61-garrison23-classes68-balance72-trial92-mixed107-figure111-half113';
+import {MAPS} from './data.js?v=0.8.0-issue17-p3-26-sortie29-map38-m02-war43-m02gate57-m04bridge58-m03guard59-m06phase63-m04cross66-m05rain61-garrison23-classes68-balance72-exp127';
+import * as E from './engine.js?v=0.8.0-issue17-p3-26-sortie29-map38-m02-war43-m02gate57-m04bridge58-m03guard59-m06phase63-m04cross66-m05rain61-garrison23-classes68-balance72-trial92-mixed107-figure111-half113-exp127';
 import {frontier,mapThumbnail,addMenuLinks} from './field-ui.js?v=field125';
-import {render,mini,unitPortrait} from './render.js?v=trial90-0.8.0-position22-p3-26-sortie29-issue24-gems28-flick35-fx39-weapon48-map38-m02-war43-m02gate57-m04bridge58-m03guard59-m06phase63-m04cross66-m05rain61-garrison23-classes68-balance72-p3mark79-sample76-conserve79-ui96-trial92-art97-crystal101-mixed107-polygon109-figure111-half113-mobileaudit116-default2d117-field125';
-import {bindMapInput,createHoldLock,bindReserveInput} from './ui-input.js?v=trial90-hold115-flick125';
-import {readSave,writeSave} from './save.js?v=0.8.0-p3-26-save37-war43-classes68';
-import {attackTargets,battleForecast,nextReady,slideDraft,routeSummary} from './ui-model.js?v=0.8.0-position22-p3-26-map38-m02-war43-m02gate57-m04bridge58-m03guard59-m06phase63-m04cross66-m05rain61-garrison23-classes68-balance72-mixed107-figure111-half113';
+import {render,mini,unitPortrait,reconnaissance} from './render.js?v=trial90-0.8.0-position22-p3-26-sortie29-issue24-gems28-flick35-fx39-weapon48-map38-m02-war43-m02gate57-m04bridge58-m03guard59-m06phase63-m04cross66-m05rain61-garrison23-classes68-balance72-p3mark79-sample76-conserve79-ui96-trial92-art97-crystal101-mixed107-polygon109-figure111-half113-mobileaudit116-default2d117-field125-exp127';
+import {bindMapInput,createHoldLock,bindReserveInput} from './ui-input.js?v=trial90-hold115-flick125-exp127';
+import {readSave,writeSave} from './save.js?v=0.8.0-p3-26-save37-war43-classes68-exp127';
+import {attackTargets,battleForecast,nextReady,slideDraft,routeSummary} from './ui-model.js?v=0.8.0-position22-p3-26-map38-m02-war43-m02gate57-m04bridge58-m03guard59-m06phase63-m04cross66-m05rain61-garrison23-classes68-balance72-mixed107-figure111-half113-exp127';
 import {createAudio} from './audio.js?v=0.8.0-issue17-sortie29-issue24-gems28-flick35-weapon48-figure111-half113-field125';
-import {createMusic,buildTrack,SCORES,BONUS_SCORES,MUSIC_LIBRARY,trackNumber,assignedTrackNumber,trackByNumber,THEME_SCORE_START} from './music.js?v=0.8.0-library42-theme104';
+import {createMusic,buildTrack,SCORES,BONUS_SCORES,MUSIC_LIBRARY,trackNumber,assignedTrackNumber,trackByNumber,THEME_SCORE_START} from './music.js?v=0.8.0-library42-theme104-exp127';
 import {STYLE_THEME} from './music-theme.js?v=theme104';
 import {createPlayback} from './playback.js?v=0.8.0-issue17-sortie29-gems28-flick35-fx39-weapon48-ui96-trial92-crystal101-mixed107-figure111-half113-mobileaudit116-field125';
 import {DISPLAY_NAME} from './display-name.js?v=0.8.0-display-2fb0ebb2368b';
@@ -82,9 +84,33 @@ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const playback=createPlayback({hitProfile:()=>trialHit,getState:()=>s,setState:state=>{s=state;},view,draw,sound,isFast:()=>fast,isReduced:reduced,onCombat:presentCombat,onMessage:message=>{$('phaseFlash').textContent=message;$('phaseFlash').classList.add('visible');}});
 for(const event of ['pointerdown','keydown'])document.addEventListener(event,()=>{sound.unlock();music.unlock();},{capture:true,passive:true});
 const escapeHTML=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let stored=null;try{if(!sampleMode)stored=readSave(localStorage,RELEASE,MAPS);}catch{/* storage may be disabled */}
+const expeditions=MAPS.filter(m=>m.expedition);
+const destination=expeditions.find(m=>String(m.id+1).padStart(2,'0')===new URLSearchParams(location.search).get('expedition'));
+let activeSlot=sampleMode?null:destination?.id??null;
+const temporarySaves=new Map();
+function loadSlot(slot){
+ if(temporarySaves.has(slot))return structuredClone(temporarySaves.get(slot));
+ try{return readSave(localStorage,RELEASE,MAPS,slot);}catch{return null;}
+}
+function switchSlot(slot){
+ if(sampleMode)return;
+ activeSlot=slot;
+ const url=new URL(location.href);
+ if(slot===null)url.searchParams.delete('expedition');
+ else url.searchParams.set('expedition',String(slot+1).padStart(2,'0'));
+ try{history.replaceState(history.state,'',url);}catch{/* embedded browser with no History API */}
+}
+let stored=null;
+try{if(!sampleMode)stored=readSave(localStorage,RELEASE,MAPS,activeSlot);}catch{/* storage may be disabled */}
+const previewDestination=activeSlot!==null&&!stored;
+if(previewDestination){switchSlot(null);stored=loadSlot(null);}
 if(stored){s=stored.state;campaign=stored.campaign;settings=s.settings;}else s=decoratePreview(E.createGame(sampleScene?.id??0,settings));
-function save(state=s){if(sampleMode)return;try{writeSave(localStorage,RELEASE,state,campaign);}catch{}}
+function save(state=s){if(sampleMode)return;
+ let ok=false;
+ try{ok=writeSave(localStorage,RELEASE,state,campaign,activeSlot);}catch{/* private browsing */}
+ if(ok)temporarySaves.delete(activeSlot);
+ else if(state.phase===1||state.status!=='playing')temporarySaves.set(activeSlot,structuredClone({state,campaign}));
+}
 function modal(html,canClose=true){music.stopPreview();const lab=$('tacticalLabCanvas');if(lab)releasePolygon(lab);$('modalBody').innerHTML=html;$('closeModal').hidden=!canClose;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0;}
 function close(){music.stopPreview();$('modal').close();}
 $('modal').addEventListener('cancel',()=>music.stopPreview());
@@ -95,7 +121,28 @@ function selected(){const u=s.units.find(a=>a.id===view.selected);return view.so
 function resetSelection(){Object.assign(view,{selected:null,dest:null,target:null,action:null,menu:false,route:[],invalid:false,attackError:null,dragging:false,destinationPress:false,moveArmed:false,sortie:false,sortieUnit:null});}
 function center(){return {x:(vp.scrollLeft+vp.clientWidth/2)/view.tile,y:(vp.scrollTop+vp.clientHeight/2)/view.tile};}
 function recenter(p,warningVisit=false){if(!warningVisit)warningReturn=null;vp.scrollLeft=p.x*view.tile-vp.clientWidth/2;vp.scrollTop=p.y*view.tile-vp.clientHeight/2;updateWarningJump();}
-function fit(){lastSize={w:vp.clientWidth,h:vp.clientHeight};view.tile=Math.max(20,Math.floor(vp.clientWidth/s.map.w))*[1,1.4,1.9][zoom];$('zoomLabel').textContent=['全幅','×1.4','×1.9'][zoom];}
+// Reserve the same header on every turn. On compact charts a floating
+// forecast would sit directly over the north castle and absorb the final tap.
+function expeditionHeader(warning){
+ const bar=$('scoutBar'),wrap=vp.parentElement;
+ wrap.classList.toggle('on-expedition',!!s.map.expedition);
+ bar.hidden=!s.map.expedition||!!warning;
+ if(bar.hidden)return;
+ bar.disabled=locked||!!view.dragging;
+ const progress=s.map.south&&s.southTaken?'南城制圧 · 増援停止':s.map.challenge;
+ bar.innerHTML=`<strong>${s.map.title}　作戦図 ›</strong><small>☆ ${progress}</small>`;
+}
+$('scoutBar').onclick=()=>{if(!locked&&!view.dragging)briefExpedition(s.map);};
+function fit(){lastSize={w:vp.clientWidth,h:vp.clientHeight};view.tile=Math.max(20,Math.floor(vp.clientWidth/s.map.w))*[1,1.4,1.9][zoom];$('zoomLabel').textContent=['全幅','×1.4','×1.9'][zoom];
+ const space=vp.clientHeight-s.map.h*view.tile;
+ let art=$('fieldHorizon');
+ if(!s.map.expedition||space<46){art?.remove();return;}
+ if(art?.dataset.theme!==s.map.theme){
+  art?.remove();art=landscape(s.map.theme);art.id='fieldHorizon';art.dataset.theme=s.map.theme;
+  vp.parentElement.append(art);
+ }
+ art.style.height=Math.floor(space)+'px';
+}
 function drawMini(){mini($('minimap'),s,vp,view.tile,view.sampleTheme);}
 let polygonFallbackQueued=false;
 function polygonFallback(){
@@ -109,7 +156,7 @@ function polygonFallback(){
  });
 }
 canvas.addEventListener('polygonfailure',polygonFallback);
-function draw(ambientOnly=false){view.polygonVisible={x:vp.scrollLeft/view.tile,y:vp.scrollTop/view.tile,w:vp.clientWidth/view.tile,h:vp.clientHeight/view.tile};const cover=$('forecast').hidden?0:$('forecast').getBoundingClientRect().height;view.combatVisible={...view.polygonVisible,y:(vp.scrollTop+cover)/view.tile,h:Math.max(0,(vp.clientHeight-cover)/view.tile)};vp.parentElement.dataset.combatHp=view.combatHp?'true':'false';view.polygonReduced=reduced()||fast;const ambient=!reduced()&&!fast&&!locked&&!view.dragging&&!document.hidden&&!$('modal').open?performance.now():undefined;render(canvas,s,view,ambient);if(!ambientOnly)drawMini();if(view.polygonError&&polygonTheme(view.sampleTheme))polygonFallback();}
+function draw(ambientOnly=false){view.polygonVisible={x:vp.scrollLeft/view.tile,y:vp.scrollTop/view.tile,w:vp.clientWidth/view.tile,h:vp.clientHeight/view.tile};const cover=s.map.expedition||$('forecast').hidden?0:$('forecast').getBoundingClientRect().height;view.combatVisible={...view.polygonVisible,y:(vp.scrollTop+cover)/view.tile,h:Math.max(0,(vp.clientHeight-cover)/view.tile)};vp.parentElement.dataset.combatHp=view.combatHp?'true':'false';view.polygonReduced=reduced()||fast;const ambient=!reduced()&&!fast&&!locked&&!view.dragging&&!document.hidden&&!$('modal').open?performance.now():undefined;render(canvas,s,view,ambient);if(!ambientOnly)drawMini();if(view.polygonError&&polygonTheme(view.sampleTheme))polygonFallback();}
 // Issue #101-C: redraw slowly only while an HP1 unit is on the board and the page is visible.
 setInterval(()=>{
  if(document.hidden||$('modal').open)return;
@@ -118,7 +165,7 @@ setInterval(()=>{
  view.lowHp=lowHpPulse(performance.now(),reduced());draw(true);
 },125);
 // Announced cells can sit outside a phone viewport: the banner says so and a tap pans there (explicit navigation, no rule effect).
-function visibleTiles(){const f=$('forecast'),top=f&&!f.hidden?f.offsetHeight:0;return {x0:vp.scrollLeft/view.tile,x1:(vp.scrollLeft+vp.clientWidth)/view.tile,y0:(vp.scrollTop+top)/view.tile,y1:(vp.scrollTop+vp.clientHeight)/view.tile};}
+function visibleTiles(){const f=$('forecast'),top=!s.map.expedition&&f&&!f.hidden?f.offsetHeight:0;return {x0:vp.scrollLeft/view.tile,x1:(vp.scrollLeft+vp.clientWidth)/view.tile,y0:(vp.scrollTop+top)/view.tile,y1:(vp.scrollTop+vp.clientHeight)/view.tile};}
 let warningReturn=null;
 const warningKey=()=>JSON.stringify([s.map.id,s.turn,s.warnings,zoom,vp.clientWidth,vp.clientHeight]);
 function updateWarningJump(){
@@ -158,6 +205,7 @@ function refresh(){
  $('objective').textContent=s.map.base?'北城制圧 / 本陣死守':'北城制圧';
  const weather=s.map.weatherCycle?`T${s.turn} ${E.WEATHER[E.weatherAt(s)].label} → T${s.turn+1} ${E.WEATHER[E.weatherAt(s,s.turn+1)].label} · 歩兵−${E.WEATHER[E.weatherAt(s)].foot}/騎兵−${E.WEATHER[E.weatherAt(s)].horse}（最低1）`:'';
  const warning=[weather,s.warnings.map(w=>`T${w.turn} ${w.kind==='cannon'?`終了時：赤枠に砲撃 −${RULES.barrageDamage}`:'終了時：紫枠に増援'}`).join(' ／ ')].filter(Boolean).join(' ／ ');
+ expeditionHeader(warning);
  $('forecast').hidden=!warning;$('forecast').textContent=warning;updateWarningJump();
  const signals=hudSignals(s),rail=$('phaseRail');
  rail.dataset.phase=String(signals.active);
@@ -207,7 +255,13 @@ function panel(){
  const root=$('orders'),u=selected();root.innerHTML='';root.className=s.status!=='playing'?'result':u?'selected'+(u.team==='enemy'||u.acted?' readonly':!view.menu?' choosing':''):'idle';
  if(s.status!=='playing'){
   root.innerHTML=`<div class="result-title">${s.status==='victory'?'北城制圧':'敗北'} <small>T${s.turn} · 味方離脱 ${s.metrics.deaths.filter(d=>s.units.find(u=>u.id===d.id)?.team==='ally').length}</small></div>`;
-  const row=document.createElement('div');row.className='action-row';row.append(button('再試行',()=>confirmRestart(s.map.id)));if(!sampleMode&&s.status==='victory'&&s.map.id<2){if(campaign&&s.map.id===1)row.append(button('上級職の技能を選ぶ',promotionMenu));row.append(button(campaign?'次章へ（補充と昇格）':'次のマップ',()=>start(s.map.id+1,campaign,campaign?s.lost:[],campaign?s.specialties:{},campaign?appendChapter(s.chronicle,s):[]),'primary'));}if(campaign&&(s.chronicle?.length||s.status==='victory'))row.append(button('戦果記録',warRecord));root.append(row);return;
+  const row=document.createElement('div');row.className='action-row';row.append(button('再試行',()=>confirmRestart(s.map.id)));if(!sampleMode&&s.status==='victory'&&s.map.id<2){if(campaign&&s.map.id===1)row.append(button('上級職の技能を選ぶ',promotionMenu));row.append(button(campaign?'次章へ（補充と昇格）':'次のマップ',()=>start(s.map.id+1,campaign,campaign?s.lost:[],campaign?s.specialties:{},campaign?appendChapter(s.chronicle,s):[]),'primary'));}if(s.map.expedition){
+   if(distinction(s))root.querySelector('.result-title').append(' ★ 功績達成');
+   row.append(button('遠征一覧',showExpeditions));
+   const next=MAPS[s.map.id+1];
+   if(next?.expedition&&s.status==='victory')row.append(button('次の遠征',()=>briefExpedition(next),'primary'));
+  }
+  if(campaign&&(s.chronicle?.length||s.status==='victory'))row.append(button('戦果記録',warRecord));root.append(row);return;
  }
  if(!u){if(battleCard||lastNotice){renderReport(root);return;}if(locked){root.textContent='部隊が行動中…';return;}
    const hint=document.createElement('span'),count=document.createElement('strong');
@@ -281,6 +335,7 @@ function openDraft(){
 function openingHint(){
  const allies=E.alive(s,'ally');
  if(!view.sortieAvailable&&!allies.some(u=>!u.acted))return nextAction();
+ if(!allies.length&&s.map.expedition)return '城から出撃。'+s.map.hint;
  if(!allies.length)return '全員本城で待機中。城または「出撃可」をタップして部隊を選択。';
  if(s.map.id===0&&s.turn<=3){
   const ready=allies.filter(u=>!u.acted),specialist=u=>u.type==='shooter'||u.skill==='heal';
@@ -473,7 +528,7 @@ vp.addEventListener('keydown',ev=>{
  }
 });
 $('minimap').onclick=ev=>{const r=ev.target.getBoundingClientRect();recenter({x:(ev.clientX-r.left)/r.width*s.map.w,y:(ev.clientY-r.top)/r.height*s.map.h});};
-$('objective').onclick=()=>modal(`<h2>${s.map.title}</h2><p>${s.map.briefing}</p><p>勝利：味方が北城へ移動して制圧。${s.map.base?'敗北：敵が本陣に侵入。':''}</p><p>${campaign?'連戦':'単体マップ'} / ${s.settings.mode==='classic'?'クラシック':'カジュアル'}。砲撃・増援の確報は戦場の上端とマップ上に表示します。</p>`);
+$('objective').onclick=()=>locked||view.dragging?undefined:s.map.expedition?briefExpedition(s.map):modal(`<h2>${s.map.title}</h2><p>${s.map.briefing}</p><p>勝利：味方が北城へ移動して制圧。${s.map.base?'敗北：敵が本陣に侵入。':''}</p><p>${campaign?'連戦':'単体マップ'} / ${s.settings.mode==='classic'?'クラシック':'カジュアル'}。砲撃・増援の確報は戦場の上端とマップ上に表示します。</p>`);
 // Issue #96: the confirmation counts board units only (reserves are not "unacted"), says
 // exactly which specialists will prepare P3, and offers a way back to the next unit.
 function askEnd(){if(locked||s.status!=='playing'||view.dragging)return;const unacted=E.alive(s,'ally').filter(a=>!a.acted);
@@ -506,7 +561,13 @@ async function runTurn(){if(locked||s.phase!==1||s.status!=='playing')return;
  finally{playback.clear();locked=false;$('phaseFlash').classList.remove('visible');$('phaseFlash').textContent='';refresh();}
 }
 function requestStart(id,chain=false){
- if(s.metrics.commands===0&&s.turn===1&&s.status==='playing'&&!(campaign&&s.map.id>0)){start(id,chain);return;}
+ const previous=activeSlot===null?{state:s,campaign}:loadSlot(null);
+ const old=previous?.state;
+ if(!old||(old.metrics.commands===0&&old.turn===1&&old.status==='playing'&&!(previous.campaign&&old.map.id>0))){start(id,chain);return;}
+ if(activeSlot!==null){
+  modal(`<h2>本編・単体の記録を置き換えますか？</h2><p>${old.map.title}（T${old.turn}）の記録を消して開始します。遠征は残ります。</p><div id="newBattleConfirm"></div>`);
+  $('newBattleConfirm').append(button('新しく開始',()=>start(id,chain),'danger wide'),button('記録に戻る',()=>resumeSlot(null),'wide'));return;
+ }
  modal('<h2>新しい戦闘を開始しますか？</h2><p>現在の戦闘と連戦の進行は、新しい戦闘に置き換わります。</p><div id="newBattleConfirm"></div>');$('newBattleConfirm').append(button('新しい戦闘を開始',()=>start(id,chain),'primary wide'));
 }
 // Issue #43: the campaign's war record, finished chapters plus the one just won.
@@ -515,7 +576,16 @@ function warRecord(){
  const rows=chronicleLines(list).map(r=>`<li><strong>${escapeHTML(r.title)}</strong><br>${escapeHTML(r.summary)}<br><small>${escapeHTML(r.memory)}</small></li>`).join('');
  modal(`<h2>戦果記録</h2>${rows?`<ol class="war-record">${rows}</ol>`:'<p>まだ記録はありません。</p>'}<p class="war-record-note">勝ち方の記録です。結末や難易度は変わりません。</p>`);
 }
-function start(id,chain=false,lost=[],specialties={},chronicle=[]){pendingUndo=null;battleCard=null;lastNotice=null;s=decoratePreview(E.createGame(id,settings,lost,{specialties,chronicle}));campaign=chain;resetSelection();view.cursor=null;zoom=0;close();save();refresh();home();}
+function enterBattle(fresh){
+ pendingUndo=null;battleCard=null;lastNotice=null;
+ resetSelection();view.cursor=null;zoom=0;close();
+ if(fresh)save();
+ refresh();home();
+}
+function start(id,chain=false,lost=[],specialties={},chronicle=[]){
+ s=decoratePreview(E.createGame(id,settings,lost,{specialties,chronicle}));
+ campaign=chain;switchSlot(s.map.expedition?id:null);enterBattle(true);
+}
 function confirmRestart(id){modal('<h2>再試行</h2><p>このマップ開始時の部隊構成に戻ります。現在の戦闘記録は消えます。</p><div id="restartConfirm"></div>');const startLost=campaign?s.lost.filter(id=>!s.metrics.deaths.some(d=>d.id===id)):[];$('restartConfirm').append(button('再試行する',()=>{settings={...s.settings};start(id,campaign,startLost,s.specialties,s.chronicle||[]);},'danger wide'));}
 function selectSortie(u,centerOnCastle=true){
  const virtual=E.sortieUnit(s,u.id);
@@ -642,6 +712,78 @@ function addComparisonControls(root){
  }
  root.append(section);
 }
+function resumeSlot(slot){
+ if(slot===activeSlot){close();return;}
+ const saved=loadSlot(slot);
+ if(!saved){showMenu();return;}
+ switchSlot(slot);stored=saved;
+ s=saved.state;campaign=saved.campaign;settings=s.settings;
+ enterBattle(false);
+}
+function expeditionStatus(state){
+ if(!state)return '作戦を見る';
+ if(state.status==='victory')return (distinction(state)?'★ 功績達成':'制圧済み')+' · T'+state.turn;
+ return (state.status==='defeat'?'敗北':'中断中')+' · T'+state.turn;
+}
+function expeditionCards(getSettings){
+ const grid=$('expeditionGrid');
+ for(const m of expeditions){
+  const current=activeSlot===m.id;
+  const state=current?s:loadSlot(m.id)?.state;
+  const card=button('',()=>{getSettings();briefExpedition(m);},'expedition-card');
+  card.dataset.battle=m.id+1;
+  card.innerHTML=`<strong>${m.title}</strong><span>${m.kind} · ${m.level}</span><small>${current?'現在地 · T'+s.turn:expeditionStatus(state)}</small>`;
+  card.prepend(landscape(m.theme));grid.append(card);
+ }
+ if(temporarySaves.size){
+  const note=document.createElement('p');note.className='save-alert';note.textContent='端末に保存できません。このページを閉じると進行が消えます。';
+  $('campaignStart').prepend(note);
+ }
+}
+function briefExpedition(m){
+ const current=activeSlot===m.id;
+ const checkpoint=current?s:loadSlot(m.id)?.state;
+ const side=checkpoint?.settings.enemyAttack??settings.enemyAttack;
+ const success=checkpoint&&distinction(checkpoint);
+ const number=assignedTrackNumber(m.id,1);
+ modal(`<section class="scouting">
+  <h2>${m.title}</h2>
+  <div class="scouting-body">
+   <div id="fieldChart"></div>
+   <div><strong>${m.kind} · ${m.level}</strong>
+    <p>${m.hint}</p>
+    <div class="chart-key"><i style="background:#99edff"></i>出撃城<br><i style="background:#ff8169"></i>北城を制圧${m.south?'<br><i style="background:#ffde84"></i>南城で増援停止':''}<br><i style="background:#ff7464;border-radius:50%"></i>敵部隊</div>
+   </div>
+  </div>
+  <p class="distinction">${success?'★ 達成':'☆ 任意'}　${m.challenge}</p>
+  <div id="expeditionAction"></div>
+  <p class="hint">遠征ごとに自動保存。本編や他の遠征の進行は残ります。</p>
+  <p>${m.briefing}</p>
+  <p class="hint">${m.subtitle}<br>♪ ${trackByNumber(number).title} ／ ${trackByNumber(assignedTrackNumber(m.id,2)).title}</p>
+  <div id="chartBack"></div></section>`);
+ $('fieldChart').append(reconnaissance(m,checkpoint));
+ const actions=$('expeditionAction');
+ if(checkpoint){
+  const resume=button(current?'戦場に戻る':(checkpoint.status==='playing'?'続きから':'戦果を見る')+' · T'+checkpoint.turn,()=>resumeSlot(m.id),'primary wide');
+  resume.id='resumeExpedition';actions.append(resume);
+ }
+ const fresh=button(checkpoint?'最初から再挑戦':'この戦場に出撃',()=>{
+  const enemyAttack=Number(level.value);
+  const launch=()=>{settings={...settings,enemyAttack};start(m.id);};
+  if(!checkpoint){launch();return;}
+  modal(`<h2>${m.title}を再挑戦</h2><p>この遠征の記録（${expeditionStatus(checkpoint)}）だけを置き換えます。本編の記録は残ります。</p><div id="expeditionReset"></div>`);
+  $('expeditionReset').append(button('記録を置き換えて出撃',launch,'danger wide'),button('戻る',()=>briefExpedition(m),'wide'));
+ },checkpoint?'subtle':'primary');
+ fresh.id='startExpedition';
+ const row=document.createElement('div');row.className='expedition-level';
+ row.innerHTML='<label>敵の攻撃<select id="expeditionLevel"><option value="-1">練習 −1</option><option value="0">標準 ±0</option><option value="1">挑戦 ＋1</option></select></label>';
+ const level=row.querySelector('select');level.value=String(side);
+ row.append(fresh);actions.append(row);
+ $('chartBack').append(button('遠征一覧へ',showExpeditions,'wide'));
+}
+function showExpeditions(){
+ showMenu();$('expeditionHeading').scrollIntoView({block:'start'});
+}
 function showMenu(){if(locked)return;
  if(sampleMode){
   modal('<h2>世界観の見た目試遊</h2><p>既存の戦闘システム・地形・配置を使った独立サンプルです。試遊中の戦果・離脱・操作は本編セーブに一切保存されません。ページを更新するとサンプルは最初からになります。</p><div id="previewChoices" class="sample-options"></div>');
@@ -654,7 +796,7 @@ function showMenu(){if(locked)return;
   controls.append(button('本編へ戻る（保存済みの続き）',()=>{location.assign('./');},'primary wide'));
   return;
  }
- modal(`<div class="frontier">${frontier}<h2>${escapeHTML(DISPLAY_NAME.shortName)}<small>${escapeHTML(DISPLAY_NAME.title.split(' — ')[1]||'')}</small></h2></div><section aria-labelledby="campaignHeading"><h3 id="campaignHeading">本編：3章の連戦</h3><div id="campaignStart"></div><p class="hint">部隊と戦果を次章へ引き継ぎます。進行はこの端末に自動保存されます。</p></section><nav id="menuLinks" aria-label="設定と遊び方"></nav><h3>単体の戦場を試す</h3><div id="maps"></div><details id="soundRoomDetails"><summary>♪ サウンドルーム（全${MUSIC_LIBRARY.length*2}曲）</summary><p class="hint">BGMがOFFでも試聴できます。曲を切り替えると短く音が切れ、選んだ曲が頭から流れます。戦場へ戻ると試聴を終了し、元のBGM設定へ戻ります。</p><p class="hint">曲ごとの固定番号です。例：『マップ03・味方 No.37／敵 No.42』と指定できます。番号は今後追加しても変更しません。</p><div id="soundRoomMapAssignments" class="sound-room-map-assignments"></div><div id="soundRoomList"></div><p id="soundRoomNow" role="status" aria-live="polite">曲を選んでください。</p><div class="action-row"><button id="soundRoomStop">試聴を停止</button></div></details><details id="settingsDetails"><summary>難易度・補給の設定</summary><div class="settings"><label>離脱の扱い<select id="mode"><option value="classic">クラシック（永久離脱）</option><option value="casual">カジュアル（次章復帰）</option></select></label><label>敵の攻撃<select id="difficulty"><option value="-1">練習 −1</option><option value="0">標準 ±0</option><option value="1">挑戦 ＋1</option></select></label></div><p class="hint">次に開始する戦闘へ適用。現在の戦闘には影響しません。</p></details><details id="helpDetails"><summary>遊び方・勝敗と4フェーズ</summary><p>部隊を選んで、攻撃できない空きマスをタップすると移動して待機します。攻撃できる移動先は押したまま敵へスライドして対象を選びます。敵を選ばず離すと元に戻り、部隊自身や移動できないマスのタップでも選択を取り消せます。青い部隊を押したままスライドすると、指に合わせて経路の矢印が伸びます。離すと「攻撃・待機・戻る」。そのまま敵マスまで滑らせれば移動先を保って対象選択。攻撃／待機を一度押すと実行し、戻るは消費せず取消。射程内に複数の敵がいる場合は↻で切替。その場なら部隊をタップするだけ。何もない場所や青範囲外からのドラッグは地図移動、指を地図端へ寄せると追ってスクロールします。地図内の長押しではブラウザのメニューを開きません。</p><p>Ⅰ 味方行動 → Ⅱ 敵軍 → Ⅲ 味方の待機支援 → Ⅳ 予告イベント。通常兵種は射程が合えば反撃できます。砲兵・魔術師系はP1攻撃とP2反撃はできず、動かず待機した時だけⅢで砲撃・治療します。</p><p>HPは全員6。下級職は基本威力2、上級近接職は3、上級重装の軽減2（最低ダメージ1）。通常兵種の待機はP3効果なし。砲兵は静止待機でP3に敵1隊を砲撃、魔術師系は隣接味方1隊を2回復。P3専門兵の弾薬は最大2、効果があったときだけ1消費。本城から1マス以内でターンごとに1補給。弾薬0では通常待機。弓は射程2、シューターは射程3で威力1。</p><p>北城に入れば勝利。本陣があるマップは敵に入られると敗北。砲撃は予告の赤枠に固定${RULES.barrageDamage}、次のⅠで退避できます。増援は到着した次ターンから行動。出現地点の占有で到着を止められます。</p><p>森は移動コスト2。地形によるダメージ軽減はなし。重装兵の固有軽減のみ適用（最低1）。</p></details><details><summary>このゲーム・検証記録</summary><p>${escapeHTML(DISPLAY_NAME.about)} v${RELEASE}。オリジナルの戦術試作。命中100%、必殺なし。データは data.js、数値は config.js、戦闘は engine.js。戦闘記録から検証JSONを持ち出せます。</p><p>保存はこの端末内のみ。v0.8のHP6化はルール変更のため、旧戦闘データからの自動復元をしません。新規開始が必要です。</p><p><a href="https://github.com/hane-san/SRPG-01-FEstyle" target="_blank" rel="noopener">GitHubでソースを開く</a> · <a href="docs/balance.md" target="_blank">仕様とバランス検討</a></p></details><details id="inputDetails"><summary>操作と表示速度</summary><p>戦場をクリックしてキー操作：矢印でカーソル・移動先、Enterでメニュー、Aで攻撃を実行、Wで待機を実行、Escで取消、Nで次の未行動部隊。Tabでボタンを選んでEnterでも操作できます。効果音は上の「SE」で切替。最初のタップ後に鳴り、設定はこの端末に保存します。</p><div id="speedControl"></div><div id="thumbControl" class="thumb-control"></div><p class="hint">親指配置は「表示」ボタン群と移動の取り消しを左右入れ替えます。マップや命令欄は動かしません。</p></details><details id="audioDetails"><summary>音楽・効果音</summary><p>味方と敵のフェーズで曲が変わります。BGMと効果音は個別に切り替えられます。</p><div id="musicControl"></div><label>BGM音量<input id="musicVolume" aria-label="BGM音量" type="range" min="0" max="100" step="1"></label><p id="musicTrack"></p></details><div id="utility" class="action-row"></div>`);
+ modal(`<div class="frontier">${frontier}<h2>${escapeHTML(DISPLAY_NAME.shortName)}<small>${escapeHTML(DISPLAY_NAME.title.split(' — ')[1]||'')}</small></h2></div><section aria-labelledby="campaignHeading"><h3 id="campaignHeading">本編：3章の連戦</h3><div id="campaignStart"></div><p class="hint">部隊と戦果を次章へ引き継ぎます。進行はこの端末に自動保存されます。</p></section><nav id="menuLinks" aria-label="設定と遊び方"></nav><section aria-labelledby="expeditionHeading"><h3 id="expeditionHeading">遠征　<span>戦場ごとに続きから</span></h3><div id="expeditionGrid"></div></section><h3>単体の戦場を試す</h3><div id="maps"></div><details id="soundRoomDetails"><summary>♪ サウンドルーム（全${MUSIC_LIBRARY.length*2}曲）</summary><p class="hint">BGMがOFFでも試聴できます。曲を切り替えると短く音が切れ、選んだ曲が頭から流れます。戦場へ戻ると試聴を終了し、元のBGM設定へ戻ります。</p><p class="hint">曲ごとの固定番号です。例：『マップ03・味方 No.37／敵 No.42』と指定できます。番号は今後追加しても変更しません。</p><div id="soundRoomMapAssignments" class="sound-room-map-assignments"></div><div id="soundRoomList"></div><p id="soundRoomNow" role="status" aria-live="polite">曲を選んでください。</p><div class="action-row"><button id="soundRoomStop">試聴を停止</button></div></details><details id="settingsDetails"><summary>難易度・補給の設定</summary><div class="settings"><label>離脱の扱い<select id="mode"><option value="classic">クラシック（永久離脱）</option><option value="casual">カジュアル（次章復帰）</option></select></label><label>敵の攻撃<select id="difficulty"><option value="-1">練習 −1</option><option value="0">標準 ±0</option><option value="1">挑戦 ＋1</option></select></label></div><p class="hint">次に開始する戦闘へ適用。現在の戦闘には影響しません。</p></details><details id="helpDetails"><summary>遊び方・勝敗と4フェーズ</summary><p>部隊を選んで、攻撃できない空きマスをタップすると移動して待機します。攻撃できる移動先は押したまま敵へスライドして対象を選びます。敵を選ばず離すと元に戻り、部隊自身や移動できないマスのタップでも選択を取り消せます。青い部隊を押したままスライドすると、指に合わせて経路の矢印が伸びます。離すと「攻撃・待機・戻る」。そのまま敵マスまで滑らせれば移動先を保って対象選択。攻撃／待機を一度押すと実行し、戻るは消費せず取消。射程内に複数の敵がいる場合は↻で切替。その場なら部隊をタップするだけ。何もない場所や青範囲外からのドラッグは地図移動、指を地図端へ寄せると追ってスクロールします。地図内の長押しではブラウザのメニューを開きません。</p><p>Ⅰ 味方行動 → Ⅱ 敵軍 → Ⅲ 味方の待機支援 → Ⅳ 予告イベント。通常兵種は射程が合えば反撃できます。砲兵・魔術師系はP1攻撃とP2反撃はできず、動かず待機した時だけⅢで砲撃・治療します。</p><p>HPは全員6。下級職は基本威力2、上級近接職は3、上級重装の軽減2（最低ダメージ1）。通常兵種の待機はP3効果なし。砲兵は静止待機でP3に敵1隊を砲撃、魔術師系は隣接味方1隊を2回復。P3専門兵の弾薬は最大2、効果があったときだけ1消費。本城から1マス以内でターンごとに1補給。弾薬0では通常待機。弓は射程2、シューターは射程3で威力1。</p><p>北城に入れば勝利。本陣があるマップは敵に入られると敗北。砲撃は予告の赤枠に固定${RULES.barrageDamage}、次のⅠで退避できます。増援は到着した次ターンから行動。出現地点の占有で到着を止められます。</p><p>森は移動コスト2。地形によるダメージ軽減はなし。重装兵の固有軽減のみ適用（最低1）。</p></details><details><summary>このゲーム・検証記録</summary><p>${escapeHTML(DISPLAY_NAME.about)} v${RELEASE}。オリジナルの戦術試作。命中100%、必殺なし。データは data.js、数値は config.js、戦闘は engine.js。戦闘記録から検証JSONを持ち出せます。</p><p>保存はこの端末内のみ。v0.8のHP6化はルール変更のため、旧戦闘データからの自動復元をしません。新規開始が必要です。</p><p><a href="https://github.com/hane-san/SRPG-01-FEstyle" target="_blank" rel="noopener">GitHubでソースを開く</a> · <a href="docs/balance.md" target="_blank">仕様とバランス検討</a></p></details><details id="inputDetails"><summary>操作と表示速度</summary><p>戦場をクリックしてキー操作：矢印でカーソル・移動先、Enterでメニュー、Aで攻撃を実行、Wで待機を実行、Escで取消、Nで次の未行動部隊。Tabでボタンを選んでEnterでも操作できます。効果音は上の「SE」で切替。最初のタップ後に鳴り、設定はこの端末に保存します。</p><div id="speedControl"></div><div id="thumbControl" class="thumb-control"></div><p class="hint">親指配置は「表示」ボタン群と移動の取り消しを左右入れ替えます。マップや命令欄は動かしません。</p></details><details id="audioDetails"><summary>音楽・効果音</summary><p>味方と敵のフェーズで曲が変わります。BGMと効果音は個別に切り替えられます。</p><div id="musicControl"></div><label>BGM音量<input id="musicVolume" aria-label="BGM音量" type="range" min="0" max="100" step="1"></label><p id="musicTrack"></p></details><div id="utility" class="action-row"></div>`);
  addMenuLinks($('menuLinks'),button);
  const preview=document.createElement('section');
  preview.className='map-card sample-preview';
@@ -710,9 +852,19 @@ function showMenu(){if(locked)return;
  $('soundRoomStop').onclick=()=>{music.stopPreview();updateRoom();};updateRoom();
  $('mode').value=settings.mode;$('difficulty').value=String(settings.enemyAttack);
  function getSettings(){settings={mode:$('mode').value,enemyAttack:Number($('difficulty').value)};}
- for(const m of MAPS){const card=document.createElement('div');card.className='map-card'+(s.map.id===m.id?' active':'');card.innerHTML=`<div><strong>${m.title}</strong><small>${m.subtitle}</small></div>`;card.prepend(mapThumbnail(m));card.append(button('開始',()=>{getSettings();requestStart(m.id);}));$('maps').append(card);}
+ expeditionCards(getSettings);
+ for(const m of MAPS){if(m.expedition)continue;const card=document.createElement('div');card.className='map-card'+(s.map.id===m.id?' active':'');card.innerHTML=`<div><strong>${m.title}</strong><small>${m.subtitle}</small></div>`;card.prepend(mapThumbnail(m));card.append(button('開始',()=>{getSettings();requestStart(m.id);}));$('maps').append(card);}
  const hasProgress=!!stored||campaign||s.turn>1||s.metrics.commands>0||s.deployedThisTurn>0||s.status!=='playing';
- if(hasProgress){
+ if(activeSlot!==null){
+  const journey=loadSlot(null);
+  if(journey){
+   const label=journey.campaign?'本編 第'+(journey.state.map.id+1)+'章':journey.state.map.title;
+   const back=button(label+'に戻る · T'+journey.state.turn,()=>resumeSlot(null),'primary wide');
+   back.id='returnJourney';$('campaignStart').append(back);
+  }
+  const here=button(s.map.title+'に戻る · T'+s.turn,close,'wide');here.id='continueBattle';
+  $('expeditionHeading').after(here);
+ }else if(hasProgress){
   const resume=button(`続きから：${campaign?`第${s.map.id+1}章`:s.map.title} · T${s.turn}`,close,'primary wide');resume.id='continueBattle';$('campaignStart').append(resume);
  }
  $('campaignStart').append(button('第1〜3章を連戦（離脱を引き継ぐ）',()=>{getSettings();requestStart(0,true);},hasProgress?'wide':'primary wide'));
@@ -730,5 +882,6 @@ window.addEventListener('pageshow',()=>draw());
 if(new URLSearchParams(location.search).has('debug'))window.srpgDebug={snapshot:()=>structuredClone(s),draft:()=>structuredClone(view),audio:()=>sound.snapshot(),music:()=>music.snapshot(),polygon:()=>polygonStats(canvas),losePolygon:()=>polygonContext(canvas)?.getExtension('WEBGL_lose_context')?.loseContext(),busy:()=>locked,select:id=>{const u=s.units.find(u=>u.id===id);if(u)selectUnit(u);},start:(id,opts={})=>{settings={...settings,...opts};start(id);}};
 // Layout is already measured by refresh; finish initial centering before accepting input.
 refresh();home();
-if(!stored&&!sampleMode)showMenu();
+if(previewDestination)briefExpedition(destination);
+else if(!stored&&!sampleMode)showMenu();
 

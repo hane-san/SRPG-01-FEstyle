@@ -511,3 +511,53 @@ footer button{font-size:12px}
 @keyframes phase-enter{from{opacity:.5;transform:scaleX(.55)}}
 @keyframes field-contact{from{box-shadow:0 0 0 2px var(--focus),inset 0 0 14px var(--focus)}}
 @keyframes field-lock{from{box-shadow:inset 5px 0 #ffdc8b}}
+
+/* Expedition atlas. Start and resume stay above the independent battle choices. */
+#expeditionHeading{display:flex;align-items:center;gap:10px;scroll-margin-top:42px;color:#ffe2ab;margin:15px 0 10px}
+#expeditionHeading span{font:500 12px system-ui;color:#d2c4d7}
+#expeditionHeading::after{content:'';height:1px;background:#77607a;flex:1}
+#expeditionGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#expeditionHeading+#continueBattle{margin-bottom:9px}
+.expedition-card{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto auto;padding:0 0 8px;text-align:left;background:linear-gradient(130deg,#493947,#352e40);border:1px solid #826779;overflow:hidden;box-shadow:0 3px 0 #1e1825}
+.expedition-card:active{border-color:#ffe8ae;transform:translateY(1px)}
+.expedition-card canvas{width:100%;height:auto;image-rendering:pixelated;grid-column:1/-1;border-bottom:1px solid #99816d}
+.expedition-card strong,.expedition-card span,.expedition-card small{padding:0 8px;line-height:1.45;grid-column:1/-1}
+.expedition-card strong{font:700 clamp(14px,3.85vw,17px) Georgia,'Yu Mincho',serif;color:#fff2d7;margin:7px 0 3px}
+.expedition-card span{font-size:12px;color:#e6d8e6}
+.expedition-card small{font-size:12px;color:#ffcf8a}
+#modal:has(.scouting){background:#292331}
+.scouting h2{font-family:Georgia,'Yu Mincho',serif;color:#ffe8bc;margin-bottom:12px}
+.scouting-body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:center}
+.scouting-body strong{color:#ffe5ab;font-size:15px}
+.scouting p{font-size:14px;line-height:1.6}
+.scouting .hint{font-size:12px}
+.scouting-body p{margin:6px 0 10px}
+#fieldChart canvas{width:100%;height:auto;display:block;image-rendering:pixelated;border:2px solid #b49878;border-radius:5px}
+.chart-key{color:#eadce2;line-height:1.65;font-size:12px}
+.chart-key i{display:inline-block;width:11px;height:11px;margin-right:5px;border:1px solid #191930}
+.distinction{padding:7px 9px;background:#433443;color:#ffdf9a;border-left:3px solid #d59c70;border-radius:2px}
+.save-alert{color:#ffc79e}
+.expedition-level{display:flex;align-items:end;gap:10px}
+.expedition-level label{display:grid;font-size:12px;color:#eadce2;gap:3px}
+.expedition-level select{height:46px;padding:4px;font-size:16px}
+.expedition-level button{flex:1;min-height:46px;padding-inline:4px}
+#resumeExpedition{margin:0 0 8px}
+#expeditionAction button,#chartBack button,#expeditionReset button{min-height:46px}
+@media(max-height:650px){
+ .scouting-body{grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr)}
+ .scouting-body p{font-size:13px;margin:4px 0}
+ .scouting .distinction{font-size:13px;margin:8px 0}
+ #fieldChart canvas{max-height:32svh;width:auto;max-width:100%;margin:auto}
+}
+/* A permanent strip above the viewport keeps the northernmost rows tappable. */
+.on-expedition #mapViewport{position:absolute;top:58px;height:calc(100% - 58px)}
+.on-expedition #minimap{top:3px;right:7px;z-index:6;width:44px;height:52px;opacity:1;border:1px solid #ae98a8}
+.on-expedition #forecast,#scoutBar{height:58px;width:100%;padding:7px 57px 6px 12px;line-height:1.45;text-align:left}
+#scoutBar{display:block;background:linear-gradient(110deg,#453645,#302a3a);border:0;border-bottom:1px solid #ac8666;border-radius:0;color:#ffe2aa}
+#scoutBar strong,#scoutBar small{display:block}
+#scoutBar strong{font:700 16px Georgia,'Yu Mincho',serif}
+#scoutBar small{color:#e7d9de;font-size:12px}
+#scoutBar:disabled{opacity:1}
+#fieldHorizon{position:absolute;bottom:0;left:0;width:100%;object-fit:cover;image-rendering:pixelated;pointer-events:none;border-top:2px solid #ba9870}
+.on-expedition #forecast[data-level="weather"]::before{content:"宵の水都"}
+.on-expedition .map-tools{z-index:3}

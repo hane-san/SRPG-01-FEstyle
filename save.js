@@ -2,9 +2,17 @@ import {CLASSES,SKILLS,RULES} from './config.js?v=0.8.0-p3-26-classes68';
 import {sanitizeChronicle} from './chronicle.js?v=0.8.0-war43';
 // Storage is optional. Reject partial turns and malformed/old saves before rendering.
 export const STORAGE='field-command-save-v1';
-export function readSave(storage,release,maps){
+// An expedition slot is explicitly chosen by the menu / URL, never by the
+// serialized payload. The original campaign storage contract stays unchanged.
+function saveKey(slot){
+ if(slot===null)return STORAGE;
+ if(!Number.isInteger(slot)||slot<6)throw Error('Invalid expedition');
+ return 'field-command-expedition-'+String(slot+1).padStart(2,'0')+'-v1';
+}
+export function readSave(storage,release,maps,slot=null){
  try{
-  const saved=JSON.parse(storage.getItem(STORAGE)),s=saved?.state,m=maps[s?.map?.id];
+  const saved=JSON.parse(storage.getItem(saveKey(slot))),s=saved?.state,m=maps[s?.map?.id];
+  if(slot!==null&&(!m?.expedition||m.id!==slot||saved.campaign))return null;
   const migrations={'0.8.0':['0.2.0','0.3.0','0.4.0','0.5.0','0.5.1','0.5.2','0.6.0'],'0.6.0':['0.2.0','0.3.0','0.4.0','0.5.0','0.5.1','0.5.2'],'0.3.0':['0.2.0'],'0.4.0':['0.2.0','0.3.0'],'0.5.0':['0.2.0','0.3.0','0.4.0'],'0.5.1':['0.2.0','0.3.0','0.4.0','0.5.0'],'0.5.2':['0.2.0','0.3.0','0.4.0','0.5.0','0.5.1']};
   // HP6 replaces the old HP18–26 combat model; never load a pre-0.8 battle as-is.
    const compatible=release==='0.8.0'?saved?.release==='0.8.0':saved?.release===release||migrations[release]?.includes(saved?.release);
@@ -49,8 +57,9 @@ export function readSave(storage,release,maps){
   s.map=structuredClone(m);return {state:s,campaign:!!saved.campaign};
  }catch{return null;}
 }
-export function writeSave(storage,release,state,campaign){
+export function writeSave(storage,release,state,campaign,slot=null){
+ if(slot!==null&&(state.map.id!==slot||!state.map.expedition||campaign))return false;
  if(state.status==='playing'&&state.phase!==1)return false;
- try{storage.setItem(STORAGE,JSON.stringify({release,state,campaign}));return true;}catch{return false;}
+ try{storage.setItem(saveKey(slot),JSON.stringify({release,state,campaign}));return true;}catch{return false;}
 }
 

@@ -1,4 +1,5 @@
-import {paintBoardMotion} from './board-polish.js?v=default2d117';
+import {fieldColors,paintLocalTile} from './expedition-art.js';
+import {paintBoardMotion} from './board-polish.js?v=default2d117-exp127';
 import {paintFantasyTerrain,paintFantasyCamp,FANTASY_COLORS,paintThemedUnit} from './fantasy-theme.js?v=trial90-art97';
 import {polygonFrame} from './polygon-renderer.js?v=polygon109-figure111-half113';
 import {paintHpJewels,combatHpLayout} from './hp-jewels.js?v=half113-mobileaudit116';
@@ -6,9 +7,9 @@ import {LURE_WAKE,mixedRole} from './trial-profiles.js?v=mixed107-figure111-half
 import {paintIndustrialTerrain,paintIndustrialCamp,INDUSTRIAL_COLORS} from './sample-theme.js?v=sample76-art97';
 import {weaponFrame,bossFracture,isBossUnit} from './weapon-fx.js?v=0.8.0-weapon48';
 import {impactFrame,landingFrame} from './combat-fx.js?v=0.8.0-fx39';
-import {tacticalRanges,attackTargets} from './ui-model.js?v=0.8.0-position22-p3-26-map38-m02-war43-m02gate57-m04bridge58-m03guard59-m06phase63-m04cross66-m05rain61-garrison23-classes68-balance72-mixed107-figure111-half113';
+import {tacticalRanges,attackTargets} from './ui-model.js?v=0.8.0-position22-p3-26-map38-m02-war43-m02gate57-m04bridge58-m03guard59-m06phase63-m04cross66-m05rain61-garrison23-classes68-balance72-mixed107-figure111-half113-exp127';
 import {RULES} from './config.js?v=0.8.0-p3-26-classes68';
-import {alive,reachable,inRange,key,terrain,supportRange,supportTargets,waitCommand,enemyMovement,weatherAt} from './engine.js?v=mixed107-figure111-half113';
+import {alive,reachable,inRange,key,terrain,supportRange,supportTargets,waitCommand,enemyMovement,weatherAt} from './engine.js?v=mixed107-figure111-half113-exp127';
 export const COLORS={'.':'#889968','=':'#baad7c',f:'#5c7957','~':'#688f9a','#':'#79827b','+':'#9c8157',c:'#8b9581',v:'#a69b71'};
 const PALETTES=[
  {'.':'#919e7b','=':'#beb792',f:'#627d68','~':'#769aab'},
@@ -51,10 +52,13 @@ function layers(canvas,s,view,polygon=false){
  return cache;
 }
 function paintTerrain(c,s){
- const palette={...COLORS,...PALETTES[s.map.id]};
+ const palette={...COLORS,...(fieldColors[s.map.theme]||PALETTES[s.map.id])};
  const at=(x,y)=>s.map.tiles[y]?.[x],road=t=>t==='='||t==='+'||t==='c'||t==='v';
  for(let y=0;y<s.map.h;y++)for(let x=0;x<s.map.w;x++){
   const t=s.map.tiles[y][x],px=x*32,py=y*32,n=(x*73+y*127)%19;c.fillStyle=palette[t];c.fillRect(px,py,32,32);
+  if(s.map.expedition&&['.','f','#','v'].includes(t)){
+   paintLocalTile(c,s.map,t,x,y,n);continue;
+  }
   // Pigment variation belongs on the cached terrain, never in a motion tick.
   if(t==='.'){
    const sun=Math.sin(x*1.4+y*.81)+Math.sin(x*.39-y*1.37);
@@ -147,6 +151,7 @@ function paintTerrain(c,s){
    }
   }
   if(t==='#'){c.fillStyle='#98a297';c.fillRect(px+3,py+5,22,20);c.fillStyle='#596b64';c.fillRect(px+7,py+16,20,12);c.fillStyle='#bbc0a654';c.fillRect(px+4,py+6,13,2);c.fillStyle='#45595559';c.fillRect(px+22,py+18,3,8);}
+  if(s.map.expedition&&(t==='~'||t==='+'))paintLocalTile(c,s.map,t,x,y,n);
   if(t==='c')castle(c,px,py);
   if(t==='v'){c.fillStyle='#4c504b66';c.fillRect(px+5,py+24,24,5);c.fillStyle='#604d45';c.fillRect(px+21,py+5,3,8);c.fillStyle='#e0c58f';c.fillRect(px+7,py+14,19,13);c.fillStyle='#8f614d';c.beginPath();c.moveTo(px+4,py+14);c.lineTo(px+16,py+4);c.lineTo(px+29,py+14);c.fill();c.fillStyle='#524e45';c.fillRect(px+15,py+21,4,6);
    c.fillStyle='#67483c';c.fillRect(px+6,py+14,21,2);c.fillRect(px+9,py+18,4,5);c.fillRect(px+20,py+18,4,5);
@@ -154,6 +159,32 @@ function paintTerrain(c,s){
    c.fillStyle='#dc9971';c.fillRect(px+11,py+10,10,1);c.fillRect(px+8,py+12,16,1);
   }
  }
+}
+// A briefing uses the actual terrain. Keep its castle and enemy symbols large
+// enough to distinguish on a portrait display, with a shape cue in addition to hue.
+export function reconnaissance(map,state){
+ const canvas=document.createElement('canvas');
+ canvas.width=map.w*32;canvas.height=map.h*32;
+ const c=canvas.getContext('2d');
+ paintTerrain(c,{map});
+ const marker=(p,color,fort=false)=>{
+  if(!p)return;
+  const x=p.x*32+16,y=p.y*32+16;
+  c.fillStyle=color;c.strokeStyle='#1c2235';c.lineWidth=4;c.beginPath();
+  if(fort)c.rect(x-14,y-14,28,28);else c.arc(x,y,10,0,Math.PI*2);
+  c.fill();c.stroke();
+  if(fort){
+   c.fillStyle='#272037';c.fillRect(x-9,y-3,18,11);
+   for(const d of [-9,-2,5])c.fillRect(x+d,y-8,4,6);
+   c.fillStyle=color;c.fillRect(x-2,y+2,4,6);
+  }
+ };
+ const units=state?state.units.filter(u=>u.alive&&u.deployed):map.enemies;
+ for(const u of units)marker(u,u.team==='ally'?'#adf4ff':'#ff7464');
+ marker(map.goal,'#ff8169',true);marker(map.camp,'#99edff',true);
+ marker(map.south,state?.southTaken?'#99edff':'#ffde84',true);
+ canvas.setAttribute('role','img');canvas.setAttribute('aria-label',map.title+'の戦況図。北城は上、出撃城は下。');
+ return canvas;
 }
 function paintTactics(c,s,view,selected,{moves,attacks,danger},polygon=false){
  const showAttackHalo=!!view.target;
@@ -619,5 +650,5 @@ function drawUnit(c,u,theme=null,lowHp=null,polygon=false,hideHp=false){const x=
  }
 }
 function cursor(c,p,color){const x=p.x*32,y=p.y*32;c.fillStyle='#273847';for(const [dx,dy]of [[0,0],[23,0],[0,23],[23,23]])c.fillRect(x+dx,y+dy,9,9);c.fillStyle=color;for(const [dx,dy,sx,sy]of [[1,1,1,1],[30,1,-1,1],[1,30,1,-1],[30,30,-1,-1]]){c.fillRect(x+dx+(sx<0?-7:0),y+dy,8,2);c.fillRect(x+dx,y+dy+(sy<0?-7:0),2,8);}}
-export function mini(canvas,s,viewport,tile,theme=null){const c=canvas.getContext('2d');c.clearRect(0,0,64,120);const sx=64/s.map.w,sy=120/s.map.h;for(let y=0;y<s.map.h;y++)for(let x=0;x<s.map.w;x++){c.fillStyle=theme==='industrial'?INDUSTRIAL_COLORS[s.map.tiles[y][x]]:theme==='fantasy'?FANTASY_COLORS[s.map.tiles[y][x]]:PALETTES[s.map.id]?.[s.map.tiles[y][x]]||COLORS[s.map.tiles[y][x]];c.fillRect(x*sx,y*sy,sx+.3,sy+.3);}for(const u of alive(s)){c.fillStyle=u.team==='ally'?'#ace4f3':'#b43947';c.fillRect(u.x*sx,u.y*sy,Math.max(sx,3),Math.max(sy,3));}c.strokeStyle='#fff0ad';c.lineWidth=1;c.strokeRect(viewport.scrollLeft/tile*sx,viewport.scrollTop/tile*sy,viewport.clientWidth/tile*sx,viewport.clientHeight/tile*sy);}
+export function mini(canvas,s,viewport,tile,theme=null){const c=canvas.getContext('2d');c.clearRect(0,0,64,120);const sx=64/s.map.w,sy=120/s.map.h;for(let y=0;y<s.map.h;y++)for(let x=0;x<s.map.w;x++){c.fillStyle=theme==='industrial'?INDUSTRIAL_COLORS[s.map.tiles[y][x]]:theme==='fantasy'?FANTASY_COLORS[s.map.tiles[y][x]]:(fieldColors[s.map.theme]||PALETTES[s.map.id])?.[s.map.tiles[y][x]]||COLORS[s.map.tiles[y][x]];c.fillRect(x*sx,y*sy,sx+.3,sy+.3);}for(const u of alive(s)){c.fillStyle=u.team==='ally'?'#ace4f3':'#b43947';c.fillRect(u.x*sx,u.y*sy,Math.max(sx,3),Math.max(sy,3));}c.strokeStyle='#fff0ad';c.lineWidth=1;c.strokeRect(viewport.scrollLeft/tile*sx,viewport.scrollTop/tile*sy,viewport.clientWidth/tile*sx,viewport.clientHeight/tile*sy);}
 

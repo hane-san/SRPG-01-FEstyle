@@ -1,3 +1,4 @@
+import {buildExpeditions} from './expeditions.js';
 import {CLASSES,RULES,PROMOTIONS} from './config.js?v=0.8.0-p3-26-sortie29-classes68';
 const row = (w,h) => Array.from({length:h},()=>Array(w).fill('.'));
 function path(g,x,y0,y1,t='='){for(let y=y0;y<=y1;y++)g[y][x]=t;}
@@ -121,7 +122,7 @@ function extraMap(id){
  ][id-3];
  return {id,w,h,tiles:g.map(r=>r.join('')),goal,base,camp:{x:positions(id)[0][0],y:positions(id)[0][1]},south,spawns,cannon,maxWaves:id===5?2:null,enemies,extraAllies,title,weatherCycle:id===4?['clear','clear','light','heavy','light']:null,subtitle:`追加戦場 / ${w} × ${h} / 味方${9+extraAllies.length}・敵${enemies.length}${id===4?' / 周期的な雨':''}`,briefing};
 }
-export const MAPS=[... [0,1,2].map(makeMap),... [3,4,5].map(extraMap)];
+export const MAPS=[... [0,1,2].map(makeMap),... [3,4,5].map(extraMap),...buildExpeditions(enemy)];
 export const ROSTER=[
  {id:'a1',name:'リオ',type:'shield'}, {id:'a2',name:'セナ',type:'sword'},
  {id:'a3',name:'エル',type:'bow'}, {id:'a4',name:'ノア',type:'mage'},
@@ -142,6 +143,10 @@ export function unit(spec,team,options={}){
   alive:true,deployed:spec.deployed??true,acted:false,command:null,spend:true,focus:null,guard:0};
 }
 export function positions(id){
+ if(id>=6){
+  const {x,y}=MAPS[id].camp;
+  return [[x,y],[x+1,y],[x-1,y+1],[x+1,y+1],[x,y+1],[x-1,y],[x+2,y],[x,y+2],[x+1,y+2]];
+ }
  const deployments={
   1:[[7,16],[8,16],[6,17],[8,17],[7,17],[13,17],[13,18],[8,18],[6,18]],
   3:[[6,34],[5,34],[5,35],[7,35],[6,35],[2,33],[9,33],[7,36],[4,35],[9,35],[2,35]],

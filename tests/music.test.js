@@ -149,7 +149,11 @@ test('No.01–26 stay fixed and sixteen distinct sorrowful-heroic tracks extend 
  }
 });
 test('map music assignments retain current tracks and can resolve any numbered candidate',()=>{
- assert.equal(MAP_TRACK_NUMBERS.length,6);
+ assert.equal(MAP_TRACK_NUMBERS.length,10);
+ for(const [id,ally,enemy] of [[6,13,14],[7,21,22],[8,19,20],[9,27,28]]){
+  assert.deepEqual([1,2,3,4].map(p=>assignedTrackNumber(id,p)),[ally,enemy,enemy,enemy]);
+  for(const n of [ally,enemy])assert(trackByNumber(n).events.length);
+ }
  for(let map=0;map<6;map++)for(const phase of [1,2,3,4]){
   const number=assignedTrackNumber(map,phase);
   assert.equal(number,trackNumber(map,phase));
