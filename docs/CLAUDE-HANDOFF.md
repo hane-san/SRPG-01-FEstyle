@@ -1,5 +1,7 @@
 # Claude受渡し：SRPG（2026-10-20）
 
+> 2026-10-20〜21の引き継ぎの記録。今の進め方と仕様は [AGENTS.md](../AGENTS.md) を見る。
+
 正本は現在のorigin/main、CLAUDE.md → AGENTS.md / DEVELOPMENT.md。HP6・4フェーズ・城出撃・v0.8保存を維持する。表示タイトル・repo名・保存キーは別物で、追加改名はしない。
 
 ## 今回整理した範囲

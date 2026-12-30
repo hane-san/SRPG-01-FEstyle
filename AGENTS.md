@@ -2,37 +2,58 @@
 
 ## 1. This game and the other two
 
-This is the canonical `hane-san/SRPG-01-FEstyle` repository (formerly `hane-san/SRPG`). The other independent games are `hane-san/ARPG-02-retrostyle` and `hane-san/ARPG-01-SkyrimStyle` (the Nagi island game); do not modify them.
-Entry documents: current rules [docs/hp6-campaign-design.md](docs/hp6-campaign-design.md) (v0.8.0, read first) and [docs/p3-specialists-playtest.md](docs/p3-specialists-playtest.md); setup/handoff [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md); [docs/DESIGN.md](docs/DESIGN.md); [docs/DECISIONS.md](docs/DECISIONS.md) (dated history, including the original text of sections moved out of this file on 2026-11-14); [docs/ROADMAP.md](docs/ROADMAP.md); findings [docs/input-performance-0.7.0.md](docs/input-performance-0.7.0.md). Claude Code imports this file from `CLAUDE.md`; keep one rules contract.
+This is the canonical `hane-san/SRPG-01-FEstyle` repository (formerly `hane-san/SRPG`). The other games, such as `hane-san/ARPG-02-retrostyle` and `hane-san/ARPG-01-SkyrimStyle` (the Nagi island game), are independent. Section 2 says how to work, section 3 what must not break.
+Entry documents: current rules [docs/hp6-campaign-design.md](docs/hp6-campaign-design.md) (v0.8.0, read first) and [docs/p3-specialists-playtest.md](docs/p3-specialists-playtest.md); commands, risk levels and file map [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md); [docs/DESIGN.md](docs/DESIGN.md); [docs/DECISIONS.md](docs/DECISIONS.md) (dated history, including the original text of sections moved out of this file on 2026-11-14); [docs/ROADMAP.md](docs/ROADMAP.md); findings [docs/input-performance-0.7.0.md](docs/input-performance-0.7.0.md). Claude Code imports this file from `CLAUDE.md`; Codex reads it directly.
 **Current v0.8.0 rules supersede older examples.** P3 specialists and the all-reserve castle opening are in main; the old all-class P3 stance and initial two deployed allies are historical. HP6 branch changes intentionally replace earlier shooter/healer/attrition contracts. The finale narrative is documentation only, not implemented.
 
-## 2. Current phase and development contract
+## 2. 進め方の原則（2026-12-30 改版）
 
-### Autopilot phase (human instruction 2026-11-14)
+はねさんの常設の指示。進め方・確認・マージについては、この節だけが正本。ほかの文書や古い Issue・PR の記録と食い違ったら、この節に従い、食い違う文のほうを直す（日付つきの記録は、当時のまま残す）。これより優先するのは、はねさんがいま出している指示だけ。
 
-This replaces the nonstop prototype phase of 2026-10-21 and the daily 15:00 afternoon run. Until the human declares a stabilization phase, this section overrides the merge wording elsewhere in this file, in `CLAUDE.md`, in `docs/DEVELOPMENT.md` and in the steward skill. How the parts work: [docs/AUTOPILOT.md](docs/AUTOPILOT.md).
+### 進め方
 
-- **Flow**: Issues from the owner account (filed from GPT/Claude chats or other AIs) are triaged automatically (labels only). `lane/auto` (low/medium risk) is implemented one at a time per repository by the Claude Code scheduled task 「自動操縦の見回り」 (daily around 4:00 JST; a 13:00 run may be added later), which opens a ready PR containing `Closes #n` and arms auto-merge. `lane/claude` (high risk) is implemented when the human asks Claude Code directly. Every adopted PR merges through GitHub auto-merge.
-- **Adopted work** = Issues and PRs created by the owner account (including GPT/Codex/Claude acting for the owner), unless the title starts with 「提案」, the body states that the change is 未採用/保留/マージ保留, or it carries a `hold`/`proposal` label. Proposals are never implemented on their own initiative.
-- **Merge condition**: the required checks `rules`, `browser` and `gate` succeed on the head commit and the PR does not conflict with `main`. **GitHub's auto-merge feature is allowed** and is the normal way PRs merge (merge commit). No human approval, pre-merge audit or time window is required. A session may also merge a passing adopted PR itself with a normal merge commit.
-- **Safety**: if `main` CI fails, the main guard opens a "main is red" Issue labelled `autopilot-stop`; while any `autopilot-stop` Issue is open the scheduled task implements nothing new and opens a revert PR instead. Closing the Issue resumes. Anything that must not merge gets `hold`.
-- Human playtests, independent audit, physical iPhone and ear listening are batched to the evening play session. Record them as unverified; never call them done.
-- Still prohibited: direct push to `main`, force-push or history rewrite, PR approvals, AI changes to repository Settings/Secrets/Variables/Rulesets, deleting or weakening tests, renaming the repository/display title/storage keys, touching other repositories, and changing `.github/workflows` except in a session the human starts to fix the autopilot wiring. Game invariants stay binding; a change that breaks them needs an explicit Issue from the human.
-- **Large changes asked of Claude Code directly**: write a short technical design in the PR body first, then implement; leave merging to auto-merge and note the result in the 「自動操縦の日報」 Issue.
-- **Supervision after merge** (when the human asks, and in the dawn patrol): audit merged PRs against the invariants, open a fix Issue or revert PR when needed, rescue `stuck` items and reconcile contradictory directions (the newest human statement wins). Procedure: `.claude/skills/steward/SKILL.md`.
-- **Scenario and direction documents**: story/world direction lives in `docs/DIRECTION.md` (created by the first PR that needs it). Direction PRs may be docs-only; only the parts the human adopted are implemented. Unadopted brainstorms stay marked 「提案」.
-- SRPG specifics during this phase: HP6 rules, the P1→P4 order, determinism and save compatibility (`save.js`) stay binding. Run `npm run simulate` when rules, numbers or maps change and record the result. A change to the save format needs a migration test in the same PR.
+1. **終わりまで止まらない。** 終わりとは、PR が main に入り、main の検査と Pages の公開が成功し、push していない変更・開いたままの自分の PR・古くなった説明が残っていないこと。途中で「続けますか」と聞かない。
+2. **細部は任されている。** 名前、見た目、音、数値の微調整、構成、作る順番、直し方など、あとから一言で変えられることは自分で決める。迷ったら、作品の方向（3節の不変条件、`docs/DESIGN.md`、`docs/DIRECTION.md`）に近いほうを選び、理由を PR に一行書く。
+3. **止まって聞くのは、次の四つだけ。** 推しを添えて一度にまとめて聞き、待つ間も、答えに左右されない部分は仕上げる。
+   - 消すと戻らないものに手を付ける（遊ぶ人の設定や保存、公開済みの曲や記録、Git の履歴）
+   - お金、アカウント、秘密の値、GitHub の Settings・Ruleset、リポジトリ名・表示名・公開 URL を変える
+   - 3節の不変条件か、はねさんが前に決めたことを破らないと実現できない
+   - 行き先が二つ以上あり、どれを選ぶかで別の作品になる
+4. **大きな仕事は、一つずつ閉じる。** 遊んで確かめられる大きさに分け、一つを「終わり」まで進めてから次に移る。使える枠や時間が残り少なければ、新しい一つを始めない。途中で止まるしかないときは、動く所までを入れるか下書き PR にして、現在地・試したこと・次の一手を書く。
+5. **動かして確かめてから「できた」と言う。** ゲームを変えたら `/verify`（`.claude/skills/verify/SKILL.md`）の手順で実際に遊び、画面を目で見る。iPhone 実機、実際の音、面白さは「未確認」と書き、確認待ちを理由に止まらない。
+6. **落ちたら、原因を見つけて直す。** 「たまたま」で片づけず、同じ手を繰り返さない。手を変えて三度試しても直らなければ、main を動く状態に戻し、分かったことと残る道を報告する。
+7. **範囲は、頼まれたことと、それを完成させるのに要ること。** 途中で出会った壊れた検査・道具・古い説明は直す。別の改善や、頼まれていない新しい仕組み（新しい兵種、物語の設定、配置や数値の再調整など）は作らず、最後に一言で知らせる。
+8. **決まりは一か所に、今の形だけを書く。** 決まりが変わったら古い文を書き換え、経緯は `docs/DECISIONS.md` に日付つきで残す。「当面」「最新」の節を積み重ねない。
+9. **報告は日本語で、結論から短く。** 遊ぶ人から見て何が変わったか、確かめたこと、未確認のこと、試してほしい所。決めてほしいことがあれば最後に。会話はゆるふわお嬢様口調（一人称「わたくし」、呼び名「はねさん」）で、論理は厳密に。リポジトリの文書・PR・コードは普通の文体で書く。
 
-### Shared AI development contract
-- Scope work to this repository and the approved issue. The human producer decides game specifications and playtest acceptance; integration into main follows the autopilot phase above.
-- Read [docs/DESIGN.md](docs/DESIGN.md), [docs/DECISIONS.md](docs/DECISIONS.md) and the issue before editing. Distinguish approved, proposed, deferred, superseded and unverified items. Do not invent missing chat context; surface contradictions between approved specs, code and tests.
-- Handoff: human adoption in Chat -> Issue with acceptance criteria -> Codex or Claude Code/Sonnet work branch -> PR -> CI -> risk-based independent audit -> human playtest/approval -> main. Choose the implementation line by availability and context; model names are roles, not fixed API dependencies.
-- Never push directly to main or force-push; merging follows the autopilot phase above. Fetch current main, inspect open PRs and coordinate overlapping files; preserve other contributors' work.
-- Record risk and evidence in the PR. Low-risk wording/docs changes may omit independent audit; medium-risk changes need an independent review of affected behavior; high-risk phase/save/state changes need prior technical design and deeper independent audit (Opus when available). Self-review is not independent audit. See DEVELOPMENT for routing and unavailable-review handling.
-- PASS/WARN/BLOCK are audit report terms only. GitHub required status checks are actual Actions jobs selected in Settings; an AI PASS never satisfies CI or grants merge authority.
-- Preserve save compatibility, mobile input, deployment paths and the game-specific invariants below. Record executed checks, unverified work and human playtest steps; never claim iPhone hardware evidence from browser emulation.
-- Repository name, game display name and internal save IDs are separate. Renaming, display-name migration, repository Settings and routines are separate tasks unless explicitly requested.
-- Leave an issue/PR, tested commit SHA and evidence for the next AI. Never commit credentials, private chat history or local tooling artifacts.
+### 採用とマージ
+
+- **採用済み**：はねさんが会話で頼んだこと、持ち主のアカウントが立てた Issue・PR（GPT・Codex・Claude の代理を含む）。会話で頼まれた仕事に Issue は要らない。
+- **採用していない**：タイトルが「提案」で始まる、本文でこの変更を「未採用」「保留」と書いている、`hold`・`proposal` ラベルが付いている。実装もマージもしない。
+- **マージの条件**：PR の先頭のコミットで `rules`・`browser`・`gate` が成功し、main と競合しない。この条件を満たす採用済みの PR は、Claude・Codex がマージしてよい（はねさんの指示、2026-11-14）。はねさんの承認・独立監査・実機確認は条件ではなく、していなければ「未実施」と書く。
+- **マージのしかた**：作業したセッションが merge commit で入れ、main の検査と Pages の成功まで見届ける。見届けられないときだけ、GitHub の auto-merge を仕掛ける。
+- **main が赤くなったら**：ほかの作業より先に、直す PR か戻す PR を出す。`autopilot-stop` の Issue を閉じるまでが仕事。
+- **危険度 high の変更**は、PR 本文に短い技術設計を書いてから実装する。見分け方は [DEVELOPMENT](docs/DEVELOPMENT.md)。
+- **この作品の追加**：ルール・数値・マップを変えたら `npm run simulate` を実行し、結果を PR に書く。保存の形式を変えるなら、同じ PR に移行の検査を入れる。
+
+### しないこと
+
+- main への直接 push、force-push、履歴の書き換え、PR の Approve。
+- 検査を通すためのテストの削除・省略・弱体化。仕様が変わったときだけ、理由を書いて直す。
+- GitHub の Settings・Secrets・Variables・Ruleset の変更。`.github/workflows` は、検査や自動操縦の修理が仕事に含まれるときだけ変える。
+- 頼まれていないほかのリポジトリの変更。
+- 秘密の値、個人のチャットの全文、手元の検査の画像や道具のコミット。
+
+### どこに書くか
+
+| 書くこと | 場所 |
+|---|---|
+| 今の仕様と、壊してはいけないこと | この文書の3節、[DESIGN](docs/DESIGN.md) |
+| 決めたことと、その経緯 | [DECISIONS](docs/DECISIONS.md) |
+| 残っていること、試してほしいこと | [ROADMAP](docs/ROADMAP.md) |
+| 物語・世界観の方向 | [DIRECTION](docs/DIRECTION.md)（採用された部分だけを実装する） |
+| 検査の範囲と限界 | [QA](docs/QA.md) |
+| Issue から自動で進める仕組み | [AUTOPILOT](docs/AUTOPILOT.md) |
 
 ## 3. Game invariants (current values)
 
@@ -69,7 +90,7 @@ This replaces the nonstop prototype phase of 2026-10-21 and the daily 15:00 afte
 
 ### Screen, report and performance contracts
 
-Optional maps 04–06 are standalone only; retain the original three-chapter campaign. Map controls start collapsed. Command controls must never overlap the map viewport or movement/attack ranges. Keep the dock height stable during all draft and command states.
+Optional maps 04–06 are standalone only; retain the original three-chapter campaign. Expeditions 07–10 ([docs/expeditions.md](docs/expeditions.md)) are standalone too, and each keeps its own save (`field-command-expedition-07-v1` to `-10-v1`); never mix them with the campaign save, and let their optional honours change neither rules nor rewards. Map controls start collapsed. Command controls must never overlap the map viewport or movement/attack ranges. Keep the dock height stable during all draft and command states.
 
 When a route is already drawn, an enemy flick must retain that endpoint and route. A secondary gesture may start at the endpoint, original selected unit or empty map. Intermediate empty cells do not edit the anchor before the final intent is known; releasing on an empty tile explicitly edits the route. Out-of-range targets disable attack and explain why; never silently choose another firing position or another target. Without an explicit route, a direct enemy selection may still suggest a legal approach. Command controls are outside the map, hidden during route editing, and show concise information with readable text (forecast/actions at least 14px); move long explanations to Details. Blue movement and the outer cyan normal-attack area must not overlap; P3 remains separately described.
 
@@ -111,9 +132,8 @@ Historical 0.6 audit contracts (superseded when in conflict with current HP6 des
 
 ## 5. Releases, records and handoff
 
-- `node scripts/release.mjs 0.7.0` updates version tags on every ES module edge, CSS URL, package and version.json.
+- `node scripts/release.mjs X.Y.Z` updates version tags on every ES module edge, CSS URL, package and version.json.
 - v0.8.0 is not combat-save compatible with v0.7.0 or earlier; preserve new v0.8 saves and fail safely on older state. The P3 area-heal rule applies prospectively.
-- Sync and inspect remote changes before publishing; never force-push or overwrite another tool’s changes.
-- Commit and push the work branch, then open a PR. Merging follows the autopilot phase (required checks and auto-merge); Pages deploys from main / root. No service worker.
+- Pages deploys from main / root. No service worker.
 - Include playtest findings with actual observations; never claim iOS hardware testing from Chromium emulation.
 - Do not commit test-results/, node_modules/, browser executables, credentials or personal chat context.
