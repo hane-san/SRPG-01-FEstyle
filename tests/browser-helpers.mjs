@@ -4,7 +4,7 @@ import {RELEASE} from '../config.js';
 import {createGame} from '../engine.js';
 const require=createRequire(import.meta.url),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 export const base=process.env.TEST_URL||'http://localhost:4173';
-export async function launch(){return chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--single-process','--disable-gpu']}: {})});}
+export async function launch(){return chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage']}: {})});}
 export async function setup(browser,width=390,height=844,options={}){
  mkdirSync('test-results',{recursive:true});
  const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:'reduce',...options}),page=await context.newPage(),cdp=await context.newCDPSession(page),errors=[];
