@@ -136,9 +136,9 @@
 - Keep only seven playable *base* professions: sword=軽装兵, shield=重装兵, spear=槍兵, bow=弓兵, horse=騎兵, mage=魔術師, shooter=砲兵; bandit=賊 is enemy-only, **not a rename of light infantry**. Internal IDs sword/shield/bow/horse/mage/shooter stay for saves.
 - Collapse legacy healer/medic types into mage while retaining all nine slots, two cavalry and **three P3 healer slots**. Teo (a8) stays a mage after the collapse; do not assign a spear to the existing roster until a follow-up balancing decision. Legacy saves must preserve healer supplies and battle progress.
 - Preserve current six maps, enemy IDs/positions/types/AI, existing numeric balance, HP6, sortie/cap/P1-P4, P3 static heal/artillery, progress and save key. Only spear's +1 deterministic damage vs horse is the first small combat experiment. Do **not** opportunistically add bandit mobs or rebalance maps here.
-- **Balance is carried forward now and reevaluated later.** An early Teo-to-spear trial broke multiple historical map outcome tests, so the roster change was reverted; spear anti-cavalry exists as a unit-tested rule only, not an active campaign unit. Full specification: [docs/base-classes-68.md](docs/base-classes-68.md).
+- **Balance is carried forward now and reevaluated later.** An early Teo-to-spear trial broke multiple historical map outcome tests, so the roster change was reverted; spear anti-cavalry exists as a unit-tested rule only, not an active campaign unit. Full specification: [docs/base-classes-68.md](base-classes-68.md).
 
-**Later adopted limited trials (#71/#72, integrated by PR #75):** map01 enemy `e1` is a bandit, map04 allied reserve `aux-shield` is a spear, and map06 enemy `extra-5-0-2` is a spear. These three placements supersede the original #68 no-placement restriction only for those slots. The named nine-person roster, three mage healers and two cavalry remain unchanged. Further placements, roster exchanges and raid targeting are still separate decisions; #70 remains a proposal. See [the audit and remaining work](docs/issues-pr-audit-20261026.md).
+**Later adopted limited trials (#71/#72, integrated by PR #75):** map01 enemy `e1` is a bandit, map04 allied reserve `aux-shield` is a spear, and map06 enemy `extra-5-0-2` is a spear. These three placements supersede the original #68 no-placement restriction only for those slots. The named nine-person roster, three mage healers and two cavalry remain unchanged. Further placements, roster exchanges and raid targeting are still separate decisions; #70 remains a proposal. See [the audit and remaining work](issues-pr-audit-20261026.md).
 
 ### Issue #29 castle opening (integrated into main) — original text
 
@@ -147,3 +147,17 @@
 - Issue #96 also removes the Attack button for allied specialists (healing mages, artillery), renames end turn to 「敵フェーズへ（未行動n）」 counting board units only, and offers 「未行動の部隊へ戻る」 in the confirmation. Trial A (menu toggle 「移動操作」, default off) lets a unit slide released on a legal empty tile move+wait at once and a still 0.2s hold wait in place; the default keeps rule 9 below.
 - Existing P3 specialist rules from PR #27 still apply. PR #31 was originally stacked on that branch; the combined work is now in main through PR #33. Do not reapply the historical branches.
 - Historical 2-ally placement tests can seed old positions explicitly; production `createGame` must start with no deployed ally.
+
+## 2026-12-30 — 進め方の原則を一か所にまとめる（採用）
+
+- 依頼：はねさん（2026-12-30のチャット）。細かい部分は任せ、キリの悪いものを残さずに自動で進むようにしたい。矛盾と古い記述もなくす。
+- **決めたこと**：進め方・確認・マージの正本を `AGENTS.md` の2節だけにする。中身は、終わり（マージ、mainの検査、公開）まで止まらない、細部は決めてよい、聞くのは四つの場合だけ、一つずつ閉じる、動かして確かめる、など。
+- **なくした矛盾**
+  - 「人間の試遊・承認のあとでマージ」「auto-mergeはしない」（開発手順・設計索引・検証・物語の方向性）と、「必須チェックが通ればマージ」（2026-11-14の指示）が並んでいた。後者に揃えた。
+  - 「medium以上は独立監査が必要」と「監査はマージの条件ではない」が並んでいた。条件ではないと決め、していなければ未実施と書く。
+  - 「マージはauto-mergeに任せる」と「セッションが自分でマージしてよい」が並んでいた。作業したセッションがマージして見届けるのを標準にし、auto-mergeは見届けられないときだけにした。
+  - 「見回りの定期タスクが毎日4時台に動く」と書いてあったが、2026-11-16から止まっている。動いているかどうかは文書に書かず、スケジュールの画面で見る。
+  - READMEで、入っている変更（全員が城から出撃、P3専門職など）を「未マージ」「審査中」と書いていたのを直した。
+  - 遠征07〜10（PR #127）が不変条件と設計索引に載っていなかったので足した。
+- **変えていないこと**：ゲーム、ルール、数値、保存、3節のほかの不変条件、必須チェック、してはいけないこと、`gate` の判定。
+- あわせて、クラウドの開始時フックがブラウザを見つけられないとき、黙って終わらずに知らせるようにした。
