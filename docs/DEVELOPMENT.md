@@ -18,8 +18,8 @@
 | 危険度 | 例 | すること |
 |---|---|---|
 | low | 文言、文書、`config.js` の説明文 | 関係する検査 |
-| medium | `app.js`・`style.css`・`ui-*.js`・`playback.js`・`render.js` の画面と演出、音、`data.js` の一つのマップ | 関係する検査と `/verify`。周りの振る舞いも見る |
-| high | `engine.js` の4フェーズと戦闘ルール、`save.js` の保存互換、`config.js` の数値（バランス）、いくつもの状態をまたぐ変更 | PR 本文に短い技術設計を書いてから作る。全部の検査と `npm run simulate` の前後比較。できれば実装を見ていない目（別のセッション、`/code-review`）で差分を見る |
+| medium | 頼まれた数値を一つ動かすだけの変更（`npm run simulate` の前後比較を付ける）、`app.js`・`style.css`・`ui-*.js`・`playback.js`・`render.js` の画面と演出、音、`data.js` の一つのマップ | 関係する検査と `/verify`。周りの振る舞いも見る |
+| high | `engine.js` の4フェーズと戦闘ルール、`save.js` の保存互換、`config.js` の数値（バランス）、いくつもの状態をまたぐ変更 | PR 本文に短い技術設計を書いてから作る。全部の検査と `npm run simulate` の前後比較。仕上げは「とことん」（[手間のかけ方](../AGENTS.md)、`/bug-hunt`）で確かめる |
 
 独立監査は、実装に関わっていないセッションか人が差分を見たときだけそう呼ぶ。自分の差分を見直したものは「自己確認」。どちらもマージの条件ではない。
 
@@ -55,11 +55,14 @@ Chromiumの画面サイズ・タッチ模擬はSafari/iOS実機テストでは�
 | `engine.js` | 同期・決定論のルール。DOM、タイマー、保存を持たない |
 | `data.js` / `config.js` | 地形、配置、編成、数値と説明 |
 | `ui-model.js` | 攻撃候補・残HP予測・連続スライド・未行動の巡回。ルールはengineに委譲 |
-| `app.js` / `ui-input.js` | 画面、明示確認、キー・タッチ、表示用の行動再生 |
-| `playback.js` / `audio.js` / `music.js` | 移動・交互攻撃の描画補間、効果音とユーザー操作による音の解禁 |
+| `app.js` / `ui-hud.js` | 画面、キャンペーン、キー操作、表示用の行動再生 |
+| `ui-input.js` | 一本指の動きの追跡。元の位置に戻ったドラッグも、ドラッグとして扱う |
+| `playback.js` | 移動・交互攻撃・回復の描画補間。ルールは解かない |
+| `audio.js` | オリジナルの効果音、ユーザー操作による音の解禁、消音の保存 |
+| `music.js` / `music-extra.js` / `music-theme.js` | 全42曲（No.01〜42）と、マップごとの P1／P2〜P4 の割り当て。[曲の一覧](music-catalogue.md) |
 | `render.js` / `style.css` | オリジナル描画、範囲、カメラに干渉しないウィンドウ |
 | `save.js` | 安定状態だけの保存、互換性と入れ子データの検証 |
-| `assets/` | 仮アイコンの原画と配信用PNG |
+| `assets/` | 仮アイコンの原画と配信用PNG。`npm run icons`（任意で sharp） |
 
 engineのobserverは `(state, actor, event)` で deploy / move / hit / heal / settled を通知する。出撃確定時は deploy を移動・攻撃より前に通知し、城を起点とする出撃演出を行う。
 moveには合法な隣接マスの経路、hitには攻撃側・対象・量・反撃フラグを持たせる。

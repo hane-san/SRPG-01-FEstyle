@@ -26,6 +26,21 @@ Entry documents: current rules [docs/hp6-campaign-design.md](docs/hp6-campaign-d
 8. **決まりは一か所に、今の形だけを書く。** 決まりが変わったら古い文を書き換え、経緯は `docs/DECISIONS.md` に日付つきで残す。「当面」「最新」の節を積み重ねない。
 9. **報告は日本語で、結論から短く。** 遊ぶ人から見て何が変わったか、確かめたこと、未確認のこと、試してほしい所。決めてほしいことがあれば最後に。会話はゆるふわお嬢様口調（一人称「わたくし」、呼び名「はねさん」）で、論理は厳密に。リポジトリの文書・PR・コードは普通の文体で書く。
 
+### 手間のかけ方
+
+考える深さと確かめる量は、間違えたときの重さに合わせる。重さは二つで測る：あとから自分で気づけるか、気づかないまま後ろへ広がるか。迷ったら「ふつう」。
+
+| 段 | 仕事 | すること |
+|---|---|---|
+| 速く | 文言・色・大きさの小さな直し、文書だけの変更、質問への答え | 一度で仕上げ、関係する検査を一度。見た目を変えたら、その画面を一枚撮って見る |
+| ふつう | 機能や景色の追加、原因の分かっている不具合 | 変えた所の検査を一度、最後に `/verify`（回す範囲もそこに書いてある）。通った検査を、念のためと回し直さない |
+| とことん | 「バグチェックして」「総点検して」と頼まれたとき、原因の分からない不具合、危険度 high の変更の仕上げ | `.claude/skills/bug-hunt/SKILL.md`。頼まれ方に合わせて、要る所だけを通す |
+
+- 「急ぎで」「ざっくり」と言われたら一段下げ、省いた確認を報告に一言添える。「とことん」「徹底的に」と言われたら、軽い仕事でも「とことん」。
+- **サブエージェントを使うのは三つの場面だけ**：並べて進められる独立した仕事、長い出力を本筋に残したくない調べもの、作った経緯を知らない確認。数手で済むこと、同じファイルを順に直すこと、答えを良くしたいだけの丸投げには使わない。ただの探し物には小さいモデルを指定する。
+- 「とことん」の段では、その都度頼まれなくてもサブエージェントを使ってよい（はねさんの常設の指示、2026-12-30）。
+- **ほかのエージェントや AI の指摘は、確かめるまで仮説。** 再現できたもの、根拠を読んで納得したものだけを直す。反対されたことだけを理由に、止まったり直したりしない。
+
 ### 採用とマージ
 
 - **採用済み**：はねさんが会話で頼んだこと、持ち主のアカウントが立てた Issue・PR（GPT・Codex・Claude の代理を含む）。会話で頼まれた仕事に Issue は要らない。
@@ -107,27 +122,12 @@ Historical 0.6 audit contracts (superseded when in conflict with current HP6 des
 - Static ES modules, no build step, no runtime dependencies or CDN. Pages: `https://hane-san.github.io/SRPG-01-FEstyle/` (case matters; the former `/SRPG/` URL returns 404). No service worker.
 - Original assets and music only; no borrowed melodies, samples or Fire Emblem assets.
 
-## 4. Commands and file map
+## 4. Commands
 
-- Static ES modules, no build step, no runtime dependencies or CDN.
-- `npm run dev` serves repository root on port 4173.
-- `npm run check` runs syntax and deterministic rules tests on Node.js 22+.
-- `npm run simulate` reproduces the baseline policy comparison (not an optimal strategy solver).
-- Optional browser QA: `npm install --no-save --package-lock=false playwright@1.57.0`, `npx playwright install chromium`, serve root, then `node tests/browser-check.mjs`, `node tests/interaction-check.mjs`, `node tests/overlay-check.mjs`, `node tests/usability-check.mjs` (or `npm run test:browser`).
-- Production URL (Pages enabled): `https://hane-san.github.io/SRPG-01-FEstyle/` (case matters). The former `/SRPG/` Pages URL returns 404.
-
-- `data.js`: maps, terrain, positions, wave caps, roster. Coordinates are zero based. UI coordinates are one based.
-- `config.js`: combat numbers, classes, skill descriptions.
-- `engine.js`: pure deterministic commands and phases, no DOM or storage.
-- `render.js`: original procedural pixel art / range overlays.
-- `app.js` and `style.css`: quick-action battle UI, campaign, keyboard; Attack/Wait are the final choice with no extra confirmation.
-- `ui-model.js`: forecast/target/slide/next-ready helpers; delegate rule calculations to engine.
-- `playback.js`: tile interpolation and ordered hit/counter/heal presentation; never resolve rules here.
-- `audio.js`: original Web Audio cues, gesture unlock, persistent mute; audio failure cannot block play.
-- `music.js`/`music-extra.js`: original 26 tracks preserved as No.01–26, plus sixteen newly composed sorrowful-heroic candidate tracks No.27–42. Per-map P1 and P2–P4 assignments use stable `MAP_TRACK_NUMBERS`; see `docs/music-catalogue.md`. Includes melody/harmony/bass, Web Audio lookahead scheduling and independent persistent music preference/volume. Initial music OFF, effects ON. P1 uses ally score; P2–P4 share a hostile score without restarting between those phases. No borrowed melodies or samples. Pause in background; require a gesture to unlock.
-- `assets/`: temporary original knight app icon and exported PNGs; `npm run icons` uses optional sharp.
-- `ui-input.js`: single pointer gesture tracking; a drag that returns to its origin is still a drag.
-- `save.js`: optional local storage, validation, P1/finished-state restore.
+- `npm run dev` serves the repository root on port 4173. `npm run check` runs syntax and deterministic rules tests (Node.js 22+). `npm run simulate` reproduces the baseline policy comparison (not an optimal strategy solver).
+- How to play a change is in `/verify`; browser QA setup and what each file is responsible for are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+- `engine.js` resolves every rule, purely and deterministically, with no DOM or storage; `ui-model.js` and `playback.js` never resolve rules. Coordinates in `data.js` are zero based, UI coordinates one based.
+- Music keeps its numbers (No.01–42, `MAP_TRACK_NUMBERS`, [music-catalogue](docs/music-catalogue.md)): P1 uses the ally score, P2–P4 share one hostile score without restarting between those phases. Music starts OFF and effects ON; both preferences persist, sound pauses in the background, and an audio failure never blocks play.
 - Read `docs/balance.md` before changing balance; preserve open hypotheses rather than calling them resolved.
 
 ## 5. Releases, records and handoff
